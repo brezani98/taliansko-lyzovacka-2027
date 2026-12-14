@@ -98,12 +98,20 @@ export async function weatherForecast(root) {
       for (const [href, text] of [[location.camera.page, 'Otvoriť kameru'], [location.camera.bergfex, 'Ďalšie zábery na Bergfexe']]) {
         const link = element('a', text, 'text-link');
         link.href = href;
+        const mark = element('span', '↗', 'link-icon');
+        mark.setAttribute('aria-hidden', 'true');
+        link.prepend(mark);
         links.append(link);
       }
       cameraTarget.append(label, frame, links);
     } else {
-      cameraTarget.append(element('p', 'Pre Cave del Predil nie je potvrdená samostatná živá kamera. Najbližšie zábery sú zo stredísk.'), element('a', 'Webkamery v regióne FVG', 'text-link'));
-      cameraTarget.lastElementChild.href = 'https://www.meteo.fvg.it/home.php/webcam.php';
+      cameraTarget.append(element('p', 'Pre Cave del Predil nie je potvrdená samostatná živá kamera. Najbližšie zábery sú zo stredísk.'));
+      const regionalCamera = element('a', 'Webkamery v regióne FVG', 'text-link');
+      regionalCamera.href = 'https://www.meteo.fvg.it/home.php/webcam.php';
+      const mark = element('span', '↗', 'link-icon');
+      mark.setAttribute('aria-hidden', 'true');
+      regionalCamera.prepend(mark);
+      cameraTarget.append(regionalCamera);
     }
   }
 

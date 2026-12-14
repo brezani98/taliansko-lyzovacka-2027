@@ -10,6 +10,7 @@ await cp(new URL('../public/', import.meta.url), out, { recursive: true });
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
+const assetVersion = '20261214-3';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -226,8 +227,8 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css">
-  <script type="module" src="${root}assets/site.mjs"></script>
+  <link rel="stylesheet" href="${root}assets/site.css?v=${assetVersion}">
+  <script type="module" src="${root}assets/site.mjs?v=${assetVersion}"></script>
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">
   <a class="skip-link" href="#obsah">Preskočiť na obsah</a>
