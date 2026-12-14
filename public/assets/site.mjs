@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261214-5';
+const assetVersion = '20261214-6';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -23,6 +23,43 @@ function saveToken(value) {
 function message(element, value, error = false) {
   element.textContent = value;
   element.toggleAttribute('data-error', error);
+}
+
+function appearanceControls() {
+  const root = document.documentElement;
+  const themeButton = $('[data-theme-toggle]');
+  const snowButton = $('[data-snow-toggle]');
+  const preference = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+  const store = (key, value) => { try { localStorage.setItem(key, value); } catch { /* The current page still reflects the chosen setting. */ } };
+  const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  let theme = preference('taliansko-2027-theme') || (systemDark ? 'dark' : 'light');
+  let snow = preference('taliansko-2027-snow') || (reducedMotion ? 'off' : 'on');
+
+  const render = () => {
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+    themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
+    themeButton.setAttribute('aria-label', theme === 'dark' ? 'Zapnúť svetlý režim' : 'Zapnúť tmavý režim');
+    themeButton.title = theme === 'dark' ? 'Svetlý režim' : 'Tmavý režim';
+    $('[data-theme-icon="dark"]', themeButton).hidden = theme === 'dark';
+    $('[data-theme-icon="light"]', themeButton).hidden = theme !== 'dark';
+    root.dataset.snow = snow;
+    snowButton.setAttribute('aria-pressed', String(snow === 'on'));
+    snowButton.setAttribute('aria-label', snow === 'on' ? 'Vypnúť padajúce vločky' : 'Zapnúť padajúce vločky');
+    snowButton.title = snow === 'on' ? 'Vypnúť sneženie' : 'Zapnúť sneženie';
+  };
+  render();
+  themeButton.addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    store('taliansko-2027-theme', theme);
+    render();
+  });
+  snowButton.addEventListener('click', () => {
+    snow = snow === 'on' ? 'off' : 'on';
+    store('taliansko-2027-snow', snow);
+    render();
+  });
 }
 
 async function api(path, { method = 'GET', body, credential = token, headers = {}, keepalive = false } = {}) {
@@ -418,6 +455,7 @@ function budgetScreen(root) {
   refresh();
 }
 
+appearanceControls();
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('.light')) prism($('.light'));
 if ($('[data-account]')) accountScreen($('[data-account]'));

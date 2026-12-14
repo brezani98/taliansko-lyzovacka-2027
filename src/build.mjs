@@ -10,7 +10,7 @@ await cp(new URL('../public/', import.meta.url), out, { recursive: true });
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261214-5';
+const assetVersion = '20261214-6';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -76,8 +76,7 @@ const home = () => `
       <p class="clock-note">${trip.departureConfirmed ? escape(new Intl.DateTimeFormat('sk-SK', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Bratislava' }).format(new Date(trip.departure))) : 'Čas odchodu 5. februára upresníme.'}</p>
       </section>
     </div>
-  </section>
-  <section class="container home-overview home-simple"><h2>Všetko k výletu na jednom mieste</h2><p>Trasy, apartmán, strediská, počasie aj zoznam na balenie nájdeš na stránke Informácie a v menu.</p>${action('home', 'info', 'Otvoriť informácie')}</section>`;
+  </section>`;
 
 const info = () => `${intro('Základné informácie', 'Termín, cesta a príprava pred odchodom. Podrobnosti o apartmáne, strediskách a počasí majú vlastné stránky.', cavePhoto, action('info', 'packing', 'Balenie a úlohy'))}
   ${section('Termín a cieľ', `<dl class="facts"><div><dt>Pobyt</dt><dd>${trip.dates}</dd></div><div><dt>Ubytovanie</dt><dd>${local('../ubytovanie/', 'Julian Alps Apartment · Cave del Predil')}</dd></div><div><dt>Presný bod dojazdu</dt><dd>${external(trip.stay.map, 'Otvoriť polohu apartmánu na mape')}</dd></div></dl>`, 'termin')}
@@ -210,6 +209,12 @@ const map = () => `<header class="program-heading container"><div><h1>Mapa okoli
 
 const content = { home, info, stay, program, resorts: resortsPage, food, weather, cameras: camerasPage, packing: packingPage, account, map };
 
+const snowflakes = Array.from({ length: 12 }, (_, index) => {
+  const left = [4, 12, 21, 29, 38, 47, 56, 65, 73, 82, 91, 98][index];
+  const delay = [1, 4.5, 2, 6, 3.5, 0, 5, 2.5, 7, 1.5, 4, 0.5][index];
+  return `<div class="snowflake" style="--snow-left:${left}%;--snow-delay:-${delay}s"><div class="inner">❅</div></div>`;
+}).join('');
+
 function template(key) {
   const root = hrefFor(key, 'home');
   const navIcons = { info: 'info', program: 'program', stay: 'stay', resorts: 'resorts', food: 'food', weather: 'weather', cameras: 'resorts', packing: 'packing', map: 'map' };
@@ -232,17 +237,19 @@ function template(key) {
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">
   <a class="skip-link" href="#obsah">Preskočiť na obsah</a>
+  <div class="snowflakes" data-snowfall aria-hidden="true">${snowflakes}</div>
   <header class="site-header container"><div class="navigation">
     <a class="brand" href="${root}" aria-label="Taliansko 2027, úvod"${key === 'home' ? ' aria-current="page"' : ''}><span class="brand-mark" aria-hidden="true"></span><span>Taliansko 2027</span></a>
     <nav class="desktop-nav" aria-label="Hlavná navigácia">${nav}</nav>
-    <a class="button button-secondary account-link" href="${hrefFor(key, 'account')}"${key === 'account' ? ' aria-current="page"' : ''}>Konto</a>
-    <details class="mobile-nav"><summary aria-label="Otvoriť menu"><span aria-hidden="true">☰</span></summary><nav aria-label="Hlavná navigácia">${nav}</nav></details>
+    <div class="header-actions">
+      <a class="icon-button account-link" href="${hrefFor(key, 'account')}" aria-label="Konto" title="Konto"${key === 'account' ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"></path></svg></a>
+      <button class="icon-button" type="button" data-theme-toggle aria-label="Zapnúť tmavý režim" aria-pressed="false" title="Tmavý režim"><svg data-theme-icon="dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.2A8.7 8.7 0 0 1 9.8 3.3 8.9 8.9 0 1 0 20.7 14.2Z"></path></svg><svg data-theme-icon="light" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="3.7"></circle><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></button>
+      <button class="icon-button snow-toggle" type="button" data-snow-toggle aria-label="Vypnúť padajúce vločky" aria-pressed="true" title="Padajúce vločky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M8.5 4l3.5 2 3.5-2M8.5 20l3.5-2 3.5 2M4.7 9.5 4.3 6l3.1.3m12 11.4.3-3.1-3.1.3M4.7 14.5l-.4 3.1 3.1-.3m12-11.4.3 3.1-3.1-.3"></path><path class="snow-off-slash" d="m4 4 16 16"></path></svg></button>
+      <details class="mobile-nav"><summary aria-label="Otvoriť menu"><span aria-hidden="true">☰</span></summary><nav aria-label="Hlavná navigácia">${nav}</nav></details>
+    </div>
   </div></header>
   ${key === 'account' ? '' : '<div class="container shared-toolbar" data-shared-toolbar hidden><button type="button" class="button button-secondary" data-shared-toggle aria-pressed="false">Upraviť plán</button><p data-shared-status role="status"></p></div>'}
   <main id="obsah">${content[key]()}</main>
-  <footer class="site-footer"><div class="container footer-inner"><div><a class="brand" href="${root}"><span class="brand-mark" aria-hidden="true"></span>Taliansko 2027</a><p>${trip.dates}, Cave del Predil</p></div>
-    <div class="footer-links">${local(hrefFor(key, 'packing'), 'Balenie a úlohy', 'text-link')}${local(hrefFor(key, 'info'), 'Všetky informácie', 'text-link')}</div>
-  </div>${key === 'home' ? '<p class="container image-credit">Úvodná fotografia je ilustračná, vytvorená pomocou ImageGen.</p>' : ''}</footer>
 </body>
 </html>`;
 }
