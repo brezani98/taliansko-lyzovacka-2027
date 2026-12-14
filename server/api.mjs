@@ -1,8 +1,12 @@
-import { packing } from '../src/trip.mjs';
+import { packing, days, mealOptions, sharedGear } from '../src/trip.mjs';
+import { makePassword, verifyPassword } from './passwords.mjs';
 
 const items = new Set(packing.flatMap(([, group]) => group.map(([item]) => item)));
 const tokenPattern = /^[a-f0-9]{64}$/;
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const now = () => Math.floor(Date.now() / 1000);
+const mealDays = new Set(days.map(([day]) => day));
+const gearItems = new Set(sharedGear.map(([item]) => item));
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -18,8 +22,8 @@ const requestOrigin = (request) => request.headers.get('Origin');
 function send(request, data, status = 200) {
   const headers = {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Trip-Map-Code',
   };
   if (requestOrigin(request)) headers['Access-Control-Allow-Origin'] = requestOrigin(request);
   if (status === 204) return new Response(null, { status, headers });
@@ -62,27 +66,87 @@ async function identify(request, db, required = true) {
   const auth = request.headers.get('Authorization');
   if (!auth && !required) return null;
   const token = auth?.startsWith('Bearer ') && auth.slice(7);
-  const account = tokenPattern.test(token || '') && await db.prepare('SELECT id, name FROM accounts WHERE token_hash = ?').bind(await hash(token)).first();
-  if (!account) throw new RequestError(401, 'Toto konto sa nepodarilo otvoriť. Použi platný osobný odkaz.');
-  return account;
+  if (tokenPattern.test(token || '')) {
+    const tokenHash = await hash(token);
+    const account = await db.prepare(`SELECT accounts.id, name, username FROM sessions JOIN accounts ON accounts.id = sessions.account_id
+      WHERE sessions.token_hash = ? AND expires > ?`).bind(tokenHash, now()).first();
+    if (account) return { ...account, tokenHash, legacy: false };
+    const legacy = await db.prepare('SELECT id, name, username FROM accounts WHERE token_hash = ? AND username IS NULL').bind(tokenHash).first();
+    if (legacy) return { ...legacy, tokenHash, legacy: true };
+  }
+  throw new RequestError(401, 'Prihlásenie vypršalo alebo je neplatné. Prihlás sa znova.');
 }
 
-async function register(request, db, salt) {
-  const name = requiredText((await body(request)).name, 2, 32, 'Prezývka musí mať 2 až 32 znakov.');
+async function limitAuth(request, db, salt, scope, limit, checkOnly = false) {
   const ip = request.headers.get('CF-Connecting-IP');
   if (ip) {
     if (!salt) throw new Error('Production rate limit secret is missing.');
-    const window = Math.floor(Date.now() / 3600000);
-    const client = await hash(`${salt}:${ip}`);
-    const limit = await db.prepare(`INSERT INTO signup_limits (client, window, attempts) VALUES (?, ?, 1)
-      ON CONFLICT(client, window) DO UPDATE SET attempts = attempts + 1 WHERE attempts < 12`).bind(client, window).run();
-    if (!limit.meta.changes) throw new RequestError(429, 'Z tejto siete vzniklo veľa kont za krátky čas. Skús to o hodinu.');
-    await db.prepare('DELETE FROM signup_limits WHERE window < ?').bind(window - 24).run();
+    const window = Math.floor(now() / 3600);
+    const client = await hash(`${salt}:${ip}:${scope}`);
+    if (checkOnly) {
+      const state = await db.prepare('SELECT attempts FROM signup_limits WHERE client = ? AND window = ?').bind(client, window).first();
+      if (state?.attempts >= limit) throw new RequestError(429, 'Príliš veľa pokusov z tejto siete. Skús to neskôr.');
+      return;
+    }
+    const result = await db.prepare(`INSERT INTO signup_limits (client, window, attempts) VALUES (?, ?, 1)
+      ON CONFLICT(client, window) DO UPDATE SET attempts = attempts + 1 WHERE attempts < ?`).bind(client, window, limit).run();
+    if (!result.meta.changes) throw new RequestError(429, 'Príliš veľa pokusov z tejto siete. Skús to neskôr.');
   }
+}
+
+const username = (value) => requiredText(value, 2, 32, 'Meno musí mať 2 až 32 znakov.').normalize('NFKC').toLocaleLowerCase('sk');
+
+function readPassword(value, create) {
+  if (typeof value !== 'string' || value.length > 128 || value.length < (create ? 8 : 1)) {
+    throw new RequestError(400, create ? 'Heslo musí mať 8 až 128 znakov.' : 'Zadaj heslo.');
+  }
+  return value;
+}
+
+async function issueSession(db, id, name) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
-  const id = crypto.randomUUID();
-  await db.prepare('INSERT INTO accounts (id, name, token_hash) VALUES (?, ?, ?)').bind(id, name, await hash(token)).run();
+  await db.prepare('INSERT INTO sessions (token_hash, account_id, expires) VALUES (?, ?, ?)')
+    .bind(await hash(token), id, now() + 60 * 86400).run();
   return { id, name, token };
+}
+
+async function credentialAccount(request, env, mode) {
+  const { DB: db, PASSWORD_PEPPER: secret } = env;
+  if (!secret) throw new Error('Production password secret is missing.');
+  await limitAuth(request, db, env.SIGNUP_SALT, mode, mode === 'login' ? 45 : 12);
+  const data = await body(request);
+  const key = username(data.name);
+  const password = readPassword(data.password, mode !== 'login');
+  const existing = await db.prepare('SELECT id, name, password_hash FROM accounts WHERE username = ?').bind(key).first();
+  if (mode === 'login') {
+    if (!await verifyPassword(password, existing?.password_hash, secret)) throw new RequestError(401, 'Meno alebo heslo nesedí.');
+    return issueSession(db, existing.id, existing.name);
+  }
+  const upgraded = mode === 'upgrade' ? await identify(request, db) : null;
+  if (upgraded && !upgraded.legacy) throw new RequestError(409, 'Toto konto už má nastavené heslo.');
+  if (existing) throw new RequestError(409, 'Toto meno už niekto používa. Skús iné.');
+  const name = requiredText(data.name, 2, 32, 'Meno musí mať 2 až 32 znakov.');
+  const passwordHash = await makePassword(password, secret);
+  const id = upgraded?.id ?? crypto.randomUUID();
+  const unusedTokenHash = await hash(crypto.randomUUID());
+  const result = upgraded
+    ? await db.prepare(`UPDATE OR IGNORE accounts SET name = ?, username = ?, password_hash = ?, token_hash = ?
+        WHERE id = ? AND username IS NULL`).bind(name, key, passwordHash, unusedTokenHash, id).run()
+    : await db.prepare(`INSERT OR IGNORE INTO accounts (id, name, username, password_hash, token_hash) VALUES (?, ?, ?, ?, ?)`)
+        .bind(id, name, key, passwordHash, unusedTokenHash).run();
+  if (!result.meta.changes) throw new RequestError(409, 'Zmenil sa stav konta alebo je meno obsadené. Prihlás sa alebo použi iné meno.');
+  return issueSession(db, id, name);
+}
+
+function expenseParticipants(value) {
+  if (!Array.isArray(value) || value.length > 30) throw new RequestError(400, 'Výdavok možno rozdeliť najviac medzi 30 ľudí.');
+  const unique = new Map();
+  for (const raw of value) {
+    const name = requiredText(raw, 1, 40, 'Meno účastníka môže mať najviac 40 znakov.');
+    const key = name.normalize('NFKC').toLocaleLowerCase('sk');
+    if (!unique.has(key)) unique.set(key, name);
+  }
+  return JSON.stringify([...unique.values()]);
 }
 
 async function saveExpense(request, db, account, id) {
@@ -90,26 +154,105 @@ async function saveExpense(request, db, account, id) {
   const label = requiredText(data.label, 1, 80, 'Zadaj názov položky do 80 znakov.');
   const payer = requiredText(data.payer, 1, 40, 'Zadaj, kto platí, do 40 znakov.');
   const { cents, state } = data;
+  const participants = expenseParticipants(data.participants ?? []);
   if (!Number.isSafeInteger(cents) || cents < 1 || cents > 10000000) throw new RequestError(400, 'Zadaj sumu od 0,01 do 100 000 €.');
   if (state !== 'planned' && state !== 'paid') throw new RequestError(400, 'Zvoľ platný stav položky.');
 
   if (id) {
-    const result = await db.prepare('UPDATE expenses SET label = ?, cents = ?, payer = ?, state = ? WHERE id = ? AND account_id = ?')
-      .bind(label, cents, payer, state, id, account.id).run();
+    const result = await db.prepare('UPDATE expenses SET label = ?, cents = ?, payer = ?, state = ?, participants = ? WHERE id = ? AND account_id = ?')
+      .bind(label, cents, payer, state, participants, id, account.id).run();
     if (!result.meta.changes) throw new RequestError(404, 'Položku môže upraviť konto, ktoré ju vytvorilo.');
     return { id };
   }
 
   if (!idPattern.test(data.id ?? '')) throw new RequestError(400, 'Položka má neplatný identifikátor.');
-  const inserted = await db.prepare(`INSERT INTO expenses (id, account_id, label, cents, payer, state)
-    SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM expenses) < 1000
+  const inserted = await db.prepare(`INSERT INTO expenses (id, account_id, label, cents, payer, state, participants)
+    SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM expenses) < 1000
     AND (SELECT COUNT(*) FROM expenses WHERE account_id = ?) < 100
-    ON CONFLICT (id) DO NOTHING`).bind(data.id, account.id, label, cents, payer, state, account.id).run();
+    ON CONFLICT (id) DO NOTHING`).bind(data.id, account.id, label, cents, payer, state, participants, account.id).run();
   if (!inserted.meta.changes) {
     const existing = await db.prepare('SELECT account_id FROM expenses WHERE id = ?').bind(data.id).first();
     if (existing?.account_id !== account.id) throw new RequestError(409, 'Položku sa nepodarilo pridať. Dosiahol sa limit alebo položka už existuje.');
   }
   return { id: data.id };
+}
+
+async function mapLocation(request, env) {
+  const db = env.DB;
+  const account = await identify(request, db);
+  if (account.legacy) throw new RequestError(403, 'Najprv nastav meno a heslo v konte.');
+  if (!env.TRIP_MAP_CODE) throw new RequestError(503, 'Súkromná mapa skupiny zatiaľ nie je zapnutá.');
+  const code = request.headers.get('X-Trip-Map-Code');
+  await limitAuth(request, db, env.SIGNUP_SALT, `map:${account.id}`, 30, true);
+  if (!code || code.length > 128 || await hash(code) !== await hash(env.TRIP_MAP_CODE)) {
+    await limitAuth(request, db, env.SIGNUP_SALT, `map:${account.id}`, 30);
+    throw new RequestError(403, 'Kód skupiny nesedí.');
+  }
+  if (request.method === 'GET') {
+    const { results } = await db.prepare(`SELECT accounts.id, name, latitude, longitude, accuracy, expires
+      FROM positions JOIN accounts ON accounts.id = positions.account_id WHERE expires > ? ORDER BY name`).bind(now()).all();
+    return { me: account.id, positions: results };
+  }
+  const { share, latitude, longitude, accuracy } = await body(request);
+  if (!idPattern.test(share ?? '')) throw new RequestError(400, 'Chýba platný identifikátor zdieľania.');
+  if (request.method === 'DELETE') {
+    await db.prepare('DELETE FROM positions WHERE account_id = ? AND share_id = ?').bind(account.id, share).run();
+    return { active: false };
+  }
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180
+    || !Number.isInteger(accuracy) || accuracy < 0 || accuracy > 100000) throw new RequestError(400, 'Poloha nemá platné súradnice.');
+  const lat = Number(latitude.toFixed(4));
+  const lng = Number(longitude.toFixed(4));
+  if (request.method === 'POST') {
+    await db.prepare(`INSERT INTO positions (account_id, share_id, latitude, longitude, accuracy, expires) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(account_id) DO UPDATE SET share_id = excluded.share_id, latitude = excluded.latitude, longitude = excluded.longitude,
+      accuracy = excluded.accuracy, expires = excluded.expires`).bind(account.id, share, lat, lng, accuracy, now() + 60).run();
+  } else {
+    const updated = await db.prepare(`UPDATE positions SET latitude = ?, longitude = ?, accuracy = ?, expires = ?
+      WHERE account_id = ? AND share_id = ? AND expires > ?`).bind(lat, lng, accuracy, now() + 60, account.id, share, now()).run();
+    if (!updated.meta.changes) throw new RequestError(409, 'Zdieľanie sa skončilo. Zapni ho znovu.');
+  }
+  return { active: true };
+}
+
+async function mealPlan(request, db) {
+  const account = await identify(request, db, request.method !== 'GET');
+  if (request.method === 'GET') {
+    const { results: totals } = await db.prepare('SELECT day, meal, choice, COUNT(*) AS votes FROM meal_votes GROUP BY day, meal, choice').all();
+    const mine = account ? (await db.prepare('SELECT day, meal, choice FROM meal_votes WHERE account_id = ?').bind(account.id).all()).results : [];
+    return { totals, mine };
+  }
+  const { day, meal, choice } = await body(request);
+  if (!mealDays.has(day) || !Object.hasOwn(mealOptions, meal)
+    || (choice !== '' && !mealOptions[meal].some(([id]) => id === choice))) throw new RequestError(400, 'Vyber platný deň a jedlo.');
+  if (choice) {
+    await db.prepare(`INSERT INTO meal_votes (account_id, day, meal, choice) VALUES (?, ?, ?, ?)
+      ON CONFLICT (account_id, day, meal) DO UPDATE SET choice = excluded.choice`).bind(account.id, day, meal, choice).run();
+  } else {
+    await db.prepare('DELETE FROM meal_votes WHERE account_id = ? AND day = ? AND meal = ?').bind(account.id, day, meal).run();
+  }
+  return { choice };
+}
+
+async function gearPlan(request, db) {
+  const account = await identify(request, db, request.method !== 'GET');
+  if (request.method === 'GET') {
+    const { results } = await db.prepare(`SELECT item, accounts.name, CAST(account_id = ? AS INTEGER) AS mine
+      FROM shared_gear JOIN accounts ON accounts.id = shared_gear.account_id`).bind(account?.id ?? '').all();
+    return { items: results };
+  }
+  const { item, take } = await body(request);
+  if (!gearItems.has(item) || typeof take !== 'boolean') throw new RequestError(400, 'Vyber platnú vec zo zoznamu.');
+  if (!take) {
+    await db.prepare('DELETE FROM shared_gear WHERE item = ? AND account_id = ?').bind(item, account.id).run();
+    return { taken: false };
+  }
+  const claim = await db.prepare('INSERT OR IGNORE INTO shared_gear VALUES (?, ?)').bind(item, account.id).run();
+  if (!claim.meta.changes) {
+    const old = await db.prepare('SELECT account_id FROM shared_gear WHERE item = ?').bind(item).first();
+    if (old?.account_id !== account.id) throw new RequestError(409, 'Túto vec už berie niekto zo skupiny.');
+  }
+  return { taken: true };
 }
 
 async function handle(request, env) {
@@ -125,8 +268,21 @@ async function handle(request, env) {
       await db.prepare('SELECT id FROM accounts LIMIT 1').first();
       return send(request, { ready: true });
     }
-    if (route === 'POST /api/accounts') return send(request, await register(request, db, env.SIGNUP_SALT), 201);
-    if (route === 'GET /api/me') return send(request, await identify(request, db));
+    if (route === 'POST /api/accounts') return send(request, await credentialAccount(request, env, 'register'), 201);
+    if (route === 'POST /api/sessions') return send(request, await credentialAccount(request, env, 'login'));
+    if (route === 'PUT /api/me/password') return send(request, await credentialAccount(request, env, 'upgrade'));
+    if (route === 'GET /api/me') {
+      const { id, name, legacy } = await identify(request, db);
+      return send(request, { id, name, legacy });
+    }
+    if (route === 'DELETE /api/sessions') {
+      const { tokenHash } = await identify(request, db);
+      await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
+      return send(request, null, 204);
+    }
+    if (pathname === '/api/locations' && ['GET', 'POST', 'PUT', 'DELETE'].includes(request.method)) return send(request, await mapLocation(request, env));
+    if (pathname === '/api/meals' && ['GET', 'PUT'].includes(request.method)) return send(request, await mealPlan(request, db));
+    if (pathname === '/api/gear' && ['GET', 'PUT'].includes(request.method)) return send(request, await gearPlan(request, db));
     if (route === 'GET /api/packing') {
       const account = await identify(request, db);
       const { results } = await db.prepare('SELECT item FROM packing WHERE account_id = ?').bind(account.id).all();
@@ -144,9 +300,9 @@ async function handle(request, env) {
     }
     if (route === 'GET /api/expenses') {
       const account = await identify(request, db, false);
-      const { results } = await db.prepare(`SELECT id, label, cents, payer, state, CAST(account_id = ? AS INTEGER) AS editable
+      const { results } = await db.prepare(`SELECT id, label, cents, payer, state, participants, CAST(account_id = ? AS INTEGER) AS editable
         FROM expenses ORDER BY created_at DESC, id DESC`).bind(account?.id ?? '').all();
-      return send(request, { expenses: results });
+      return send(request, { expenses: results.map((expense) => ({ ...expense, participants: JSON.parse(expense.participants) })) });
     }
     if (route === 'POST /api/expenses') return send(request, await saveExpense(request, db, await identify(request, db)), 201);
     const expenseId = pathname.match(/^\/api\/expenses\/([^/]+)$/)?.[1];
@@ -161,4 +317,13 @@ async function handle(request, env) {
   }
 }
 
-export default { fetch: handle };
+export default {
+  fetch: handle,
+  async scheduled(_event, env) {
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM positions WHERE expires <= ?').bind(now()),
+      env.DB.prepare('DELETE FROM sessions WHERE expires <= ?').bind(now()),
+      env.DB.prepare('DELETE FROM signup_limits WHERE window < ?').bind(Math.floor(now() / 3600) - 24),
+    ]);
+  },
+};

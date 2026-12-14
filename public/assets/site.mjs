@@ -1,6 +1,7 @@
+import { calculateSettlement } from './split.mjs';
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
-const tokenPattern = /^[a-f0-9]{64}$/;
 const savedApi = $('meta[name="trip-api"]').content;
 const isLocal = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 const apiBase = savedApi || (isLocal && location.protocol === 'http:' ? location.origin : '');
@@ -23,18 +24,18 @@ function message(element, value, error = false) {
   element.toggleAttribute('data-error', error);
 }
 
-async function api(path, { method = 'GET', body, credential = token } = {}) {
+async function api(path, { method = 'GET', body, credential = token, headers = {}, keepalive = false } = {}) {
   if (!apiBase) throw new Error(offline);
-  const headers = {};
   if (credential) headers.Authorization = `Bearer ${credential}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   let response;
   try {
     response = await fetch(`${apiBase}/api${path}`, {
-      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+      method, headers, body: body === undefined ? undefined : JSON.stringify(body), keepalive,
       signal: AbortSignal.timeout(12000),
     });
   } catch { throw new Error('Spojenie s úložiskom sa nepodarilo. Skús to znova.'); }
+  if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     const error = new Error(data?.error ?? 'Úložisko je dočasne nedostupné.');
@@ -94,79 +95,63 @@ function prism(canvas) {
   new ResizeObserver(draw).observe(canvas);
 }
 
-function enterToken(input) {
-  const value = input.trim();
-  if (tokenPattern.test(value)) return value;
-  try {
-    const code = new URLSearchParams(new URL(value).hash.slice(1)).get('kluc');
-    if (code && tokenPattern.test(code)) return code;
-  } catch { /* Show the same message for malformed links. */ }
-  throw new Error('Vlož celý osobný odkaz alebo kód z odkazu.');
-}
-
 async function accountScreen(root) {
   const status = $('[data-account-message]', root);
   const start = $('[data-account-start]', root);
   const current = $('[data-account-current]', root);
-  const personal = $('[data-personal-link]', root);
   const create = $('[data-create-account]', root);
   const signIn = $('[data-sign-in]', root);
+  const upgrade = $('[data-upgrade-account]', root);
 
   function show(account) {
     start.hidden = Boolean(account);
     current.hidden = !account;
-    if (!account) {
-      personal.value = '';
-      return;
-    }
+    if (!account) return;
     $('[data-account-name]', root).textContent = account.name;
-    const link = new URL(document.body.dataset.accountUrl, location.href);
-    link.hash = `kluc=${token}`;
-    personal.value = link.href;
+    upgrade.hidden = !account.legacy;
+    if (account.legacy) upgrade.elements.name.value = account.name;
   }
 
-  async function submit(event, run) {
+  async function submit(event, path, method, success) {
     event.preventDefault();
-    const buttons = [...start.querySelectorAll('button')];
+    const form = event.currentTarget;
+    const buttons = [...root.querySelectorAll('form button')];
     buttons.forEach((button) => { button.disabled = true; });
     message(status, 'Otváram konto…');
-    try { await run(); }
+    try {
+      const request = { name: form.elements.name.value, password: form.elements.password.value };
+      const account = await api(path, { method, body: request, credential: method === 'PUT' ? token : '' });
+      saveToken(account.token);
+      form.reset();
+      show(account);
+      message(status, success);
+    }
     catch (error) { message(status, error.message, true); }
     finally { buttons.forEach((button) => { button.disabled = false; }); }
   }
 
-  if (!apiBase) { message(status, offline, true); return; }
-  create.addEventListener('submit', (event) => submit(event, async () => {
-    const { name, token: issued } = await api('/accounts', { method: 'POST', body: { name: create.elements.name.value }, credential: '' });
-    saveToken(issued);
-    create.reset();
-    show({ name });
-    message(status, 'Konto je pripravené. Ulož si osobný odkaz.');
-  }));
-  signIn.addEventListener('submit', (event) => submit(event, async () => {
-    const code = enterToken(signIn.elements.code.value);
-    const account = await api('/me', { credential: code });
-    saveToken(code);
-    signIn.reset();
-    show(account);
-    message(status, 'Si prihlásený.');
-  }));
-  $('[data-copy-link]', root).addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(personal.value); message(status, 'Osobný odkaz je skopírovaný.'); }
-    catch { personal.focus(); personal.select(); message(status, 'Odkaz je označený. Skopíruj ho ručne.'); }
-  });
-  $('[data-sign-out]', root).addEventListener('click', () => {
+  if (!apiBase) {
+    start.hidden = false;
+    start.querySelectorAll('input, button').forEach((control) => { control.disabled = true; });
+    message(status, offline, true);
+    return;
+  }
+  create.addEventListener('submit', (event) => submit(event, '/accounts', 'POST', 'Konto je pripravené.'));
+  signIn.addEventListener('submit', (event) => submit(event, '/sessions', 'POST', 'Si prihlásený.'));
+  upgrade.addEventListener('submit', (event) => submit(event, '/me/password', 'PUT', 'Meno a heslo sú nastavené.'));
+  $('[data-sign-out]', root).addEventListener('click', async () => {
+    const credential = token;
     saveToken('');
     show(null);
     message(status, 'Konto je odhlásené na tomto zariadení.');
-    create.elements.name.focus();
+    signIn.elements.name.focus();
+    try { await api('/sessions', { method: 'DELETE', credential }); } catch { /* The browser no longer holds the session. */ }
   });
 
-  const incoming = new URLSearchParams(location.hash.slice(1)).get('kluc');
-  if (incoming !== null) history.replaceState(null, '', location.pathname + location.search);
+  const oldLink = new URLSearchParams(location.hash.slice(1)).get('kluc');
+  if (oldLink !== null) history.replaceState(null, '', location.pathname + location.search);
   try {
-    if (incoming !== null && !tokenPattern.test(incoming)) throw new Error('Osobný odkaz má neplatný formát.');
-    const credential = incoming ?? token;
+    const credential = token || oldLink;
     if (credential) {
       const account = await api('/me', { credential });
       saveToken(credential);
@@ -178,8 +163,7 @@ async function accountScreen(root) {
       message(status, '');
     }
   } catch (error) {
-    if (incoming) signIn.elements.code.value = incoming;
-    if (incoming === null && error.status === 401) saveToken('');
+    if (error.status === 401) saveToken('');
     show(null);
     message(status, error.message, true);
   }
@@ -267,6 +251,7 @@ function budgetScreen(root) {
       form.elements.amount.value = (expense.cents / 100).toFixed(2);
       form.elements.payer.value = expense.payer;
       form.elements.state.value = expense.state;
+      form.elements.participants.value = expense.participants.join(', ');
       form.elements.label.focus();
     }
     $('[data-editor-title]', root).textContent = expense ? 'Upraviť položku' : 'Pridať položku';
@@ -280,15 +265,18 @@ function budgetScreen(root) {
     const byPayer = new Map();
     let total = 0;
     for (const expense of expenses) {
-      const { label, payer, cents, state, editable } = expense;
+      const { label, payer, cents, state, editable, participants } = expense;
       const row = rows.insertRow();
       const payerKey = payer.toLocaleLowerCase('sk');
       const group = byPayer.get(payerKey) ?? { name: payer, cents: 0 };
       group.cents += cents;
       byPayer.set(payerKey, group);
       total += cents;
-      for (const value of [label, euros.format(cents / 100), payer, state === 'paid' ? 'Zaplatené' : 'Plánované']) {
-        row.insertCell().textContent = value;
+      const share = participants.length ? `${participants.join(', ')} (${euros.format(Math.floor(cents / participants.length) / 100)}${cents % participants.length ? ' až ' + euros.format(Math.ceil(cents / participants.length) / 100) : ''} na osobu)` : 'Nerozdelené';
+      for (const [heading, value] of [['Položka', label], ['Suma', euros.format(cents / 100)], ['Platí', payer], ['Rozdelenie', share], ['Stav', state === 'paid' ? 'Zaplatené' : 'Plánované']]) {
+        const cell = row.insertCell();
+        cell.dataset.column = heading;
+        cell.textContent = value;
       }
       const action = row.insertCell();
       if (editable) {
@@ -310,6 +298,15 @@ function budgetScreen(root) {
     }));
     totals.hidden = !expenses.length;
     table.hidden = !expenses.length;
+    const settlement = $('[data-settlement]', root);
+    const { transfers, included } = calculateSettlement(expenses);
+    settlement.hidden = !included;
+    const details = transfers.map(({ from, to, cents }) => `${from} pošle ${euros.format(cents / 100)} → ${to}`);
+    $('[data-settlement-list]', root).replaceChildren(...(details.length ? details : ['Zadané zaplatené položky sú vyrovnané.']).map((line) => {
+      const item = document.createElement('li');
+      item.textContent = line;
+      return item;
+    }));
   }
 
   async function refresh(success = '') {
@@ -345,6 +342,7 @@ function budgetScreen(root) {
     const body = {
       label: fields.get('label'), cents: Math.round(form.elements.amount.valueAsNumber * 100),
       payer: fields.get('payer'), state: fields.get('state'),
+      participants: fields.get('participants').split(/[,;\n]+/).map((name) => name.trim()).filter(Boolean),
     };
     const expenseId = editing?.id;
     try {
@@ -367,3 +365,18 @@ if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('[data-budget]')) budgetScreen($('[data-budget]'));
+if ($('[data-forecast]')) import('./weather.mjs').then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));
+if ($('[data-meals]') || $('[data-gear]')) import('./group-plan.mjs').then(({ meals, gear }) => {
+  const options = { api, token, hasBackend: Boolean(apiBase), message };
+  if ($('[data-meals]')) meals($('[data-meals]'), options);
+  if ($('[data-gear]')) gear($('[data-gear]'), options);
+});
+if ($('[data-group-map]')) {
+  const root = $('[data-group-map]');
+  const initMap = async () => {
+    const { groupMap } = await import('./map.mjs');
+    groupMap(root, { api, token, hasBackend: Boolean(apiBase), message });
+  };
+  if (document.readyState === 'complete') initMap();
+  else window.addEventListener('load', initMap, { once: true });
+}

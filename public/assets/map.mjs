@@ -1,0 +1,243 @@
+const $ = (selector, root = document) => root.querySelector(selector);
+const roomKey = 'taliansko-map-room';
+const accountKey = 'taliansko-2027-account';
+const village = [46.44235, 13.57031];
+
+function nameLabel(name) {
+  const label = document.createElement('span');
+  label.textContent = name;
+  return label;
+}
+
+function getPosition() {
+  return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
+    enableHighAccuracy: true, maximumAge: 8000, timeout: 8500,
+  }));
+}
+
+export function groupMap(root, { api, token, hasBackend, message }) {
+  const mapNode = $('[data-map-canvas]', root);
+  const mapStatus = $('[data-tile-status]', root);
+  const status = $('[data-map-message]', root);
+  const form = $('[data-map-join]', root);
+  const controls = $('[data-map-controls]', root);
+  const toggle = $('[data-location-toggle]', root);
+  const people = $('[data-positions]', root);
+  const resorts = JSON.parse(root.dataset.resorts);
+  const L = window.L;
+  if (!L) {
+    mapStatus.hidden = false;
+    mapNode.hidden = true;
+    return;
+  }
+
+  const map = L.map(mapNode, { scrollWheelZoom: false, maxZoom: 18, minZoom: 7 });
+  const mapyKey = $('meta[name="mapy-api-key"]').content;
+  const osmCopyright = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: osmCopyright });
+  let baseMap = mapyKey
+    ? L.tileLayer(`https://api.mapy.com/v1/maptiles/winter/256/{z}/{x}/{y}?apikey=${encodeURIComponent(mapyKey)}`, {
+      attribution: '<a href="https://mapy.com/"><img alt="Mapy.com" src="https://api.mapy.com/img/api/logo.svg"></a> <a href="https://api.mapy.com/copyright">© Seznam.cz a.s. a další</a>',
+    }) : osm();
+  let tilesLoaded = false;
+  function monitorTiles() {
+    baseMap.on('tileload', () => { tilesLoaded = true; mapStatus.hidden = true; });
+    baseMap.on('load', () => { if (!tilesLoaded) mapStatus.hidden = false; });
+    baseMap.addTo(map);
+  }
+  function showPistes() {
+    fetch(new URL('./strediska.geojson', import.meta.url)).then((response) => {
+      if (!response.ok) throw new Error('Dáta zjazdoviek nedostupné.');
+      return response.json();
+    }).then((data) => {
+      const style = getComputedStyle(root);
+      const severity = { easy: '--piste-easy', intermediate: '--piste-mid', advanced: '--piste-hard', expert: '--piste-hard' };
+      L.geoJSON(data, {
+        attribution: 'Trate: <a href="https://www.openskidata.org/#license">OpenSkiData / OpenSkiMap.org, © OpenStreetMap (ODbL), Skimap.org, Who’s On First, © Mapterhorn</a>', interactive: false,
+        style({ properties }) {
+          const color = properties.lift ? '--piste-lift' : severity[properties.level] ?? '--piste-unknown';
+          return { color: style.getPropertyValue(color).trim(), weight: properties.lift ? 2 : 3, dashArray: properties.lift ? '5 5' : undefined };
+        },
+      }).addTo(map);
+      $('[data-map-legend]', root).hidden = false;
+    }).catch(() => { /* Official winter maps remain available through the links. */ });
+  }
+  if (mapyKey) {
+    baseMap.once('load', () => {
+      if (tilesLoaded) {
+        map.attributionControl.getContainer().classList.add('mapy-attribution');
+        return;
+      }
+      baseMap.remove();
+      baseMap = osm();
+      monitorTiles();
+      showPistes();
+    });
+  } else showPistes();
+  monitorTiles();
+
+  const bounds = L.latLngBounds([village, ...resorts.map(({ coordinates }) => coordinates)]);
+  map.fitBounds(bounds, { padding: [36, 34] });
+  for (const { id, name, coordinates } of [...resorts, { name: 'Cave del Predil', coordinates: village }]) {
+    L.circleMarker(coordinates, { radius: 6, className: 'resort-dot', color: getComputedStyle(root).getPropertyValue('--color-ink').trim() })
+      .bindTooltip(nameLabel(name), { direction: 'top', offset: [0, -6] }).addTo(map);
+    if (id) $(`[data-view="${id}"]`, root).addEventListener('click', () => map.setView(coordinates, 14));
+  }
+  $('[data-view="all"]', root).addEventListener('click', () => map.fitBounds(bounds, { padding: [36, 34] }));
+  const liveMarkers = L.layerGroup().addTo(map);
+
+  let code = '';
+  let activeShare = '';
+  let published = false;
+  let sendTimer;
+  let readTimer;
+  let pendingWrite = Promise.resolve();
+  let groupVersion = 0;
+  const request = (options = {}, room = code) => api('/locations', { ...options, headers: { 'X-Trip-Map-Code': room } });
+
+  function render({ me, positions }) {
+    liveMarkers.clearLayers();
+    people.replaceChildren();
+    for (const { id, name, latitude, longitude, accuracy } of positions) {
+      const title = id === me ? `${name} (ty)` : name;
+      const coordinates = [latitude, longitude];
+      const marker = L.circleMarker(coordinates, { radius: 8, className: 'person-dot' })
+        .bindTooltip(nameLabel(title), { direction: 'top', offset: [0, -7] }).addTo(liveMarkers);
+      const person = document.createElement('li');
+      const center = document.createElement('button');
+      center.type = 'button';
+      center.className = 'plain-button';
+      center.textContent = title;
+      const precision = document.createElement('span');
+      precision.textContent = `±${accuracy} m`;
+      center.addEventListener('click', () => { map.setView(coordinates, 15); marker.openTooltip(); });
+      person.append(center, precision);
+      people.append(person);
+    }
+    if (!positions.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'Zatiaľ nikto nezdieľa polohu.';
+      people.append(empty);
+    }
+  }
+
+  async function refresh() {
+    if (!code || document.hidden) return;
+    const version = groupVersion;
+    try {
+      const data = await request();
+      if (version === groupVersion && !document.hidden) render(data);
+    } catch (error) {
+      if (version !== groupVersion) return;
+      liveMarkers.clearLayers();
+      people.replaceChildren();
+      if (error.status === 401 || error.status === 403) await leave();
+      message(status, error.message, true);
+    } finally {
+      if (version === groupVersion && !document.hidden) readTimer = setTimeout(refresh, 12000);
+    }
+  }
+
+  async function stop() {
+    clearTimeout(sendTimer);
+    if (!activeShare) return;
+    const share = activeShare;
+    const room = code;
+    const wasPending = pendingWrite;
+    activeShare = '';
+    published = false;
+    toggle.textContent = 'Zdieľať moju polohu';
+    toggle.disabled = true;
+    message(status, 'Zdieľanie je vypnuté.');
+    await wasPending.catch(() => {});
+    try { await request({ method: 'DELETE', body: { share }, keepalive: true }, room); }
+    catch { /* The marker also expires automatically without an update. */ }
+    finally { toggle.disabled = false; }
+  }
+
+  async function pulse(share) {
+    try {
+      const { coords } = await getPosition();
+      if (activeShare !== share || document.hidden) return;
+      pendingWrite = request({ method: published ? 'PUT' : 'POST', body: {
+        share, latitude: coords.latitude, longitude: coords.longitude, accuracy: Math.ceil(coords.accuracy),
+      } });
+      await pendingWrite;
+      if (activeShare !== share) return;
+      if (!published) {
+        published = true;
+        message(status, 'Poloha sa zdieľa.');
+        clearTimeout(readTimer);
+        refresh();
+      }
+      sendTimer = setTimeout(() => pulse(share), 13000);
+    } catch (error) {
+      if (activeShare !== share) return;
+      await stop();
+      const detail = error.code === 1 ? 'Prehliadač nedovolil prístup k polohe.'
+        : error.code ? 'Polohu sa nepodarilo zistiť. Skús to znova na mieste s lepším signálom.' : error.message;
+      message(status, detail, true);
+    }
+  }
+
+  async function leave() {
+    groupVersion += 1;
+    clearTimeout(readTimer);
+    await stop();
+    code = '';
+    try { sessionStorage.removeItem(roomKey); } catch { /* Storage is optional. */ }
+    controls.hidden = true;
+    form.hidden = false;
+    liveMarkers.clearLayers();
+    people.replaceChildren();
+  }
+
+  async function join(room) {
+    const data = await request({}, room);
+    code = room;
+    groupVersion += 1;
+    try { sessionStorage.setItem(roomKey, code); } catch { /* The current tab can still use the map. */ }
+    form.reset();
+    form.hidden = true;
+    controls.hidden = false;
+    message(status, 'Mapa skupiny je otvorená.');
+    render(data);
+    if (!document.hidden) readTimer = setTimeout(refresh, 12000);
+  }
+
+  if (!hasBackend) { message(status, 'Živé polohy ešte nemajú pripojené úložisko.'); return; }
+  if (!token) { $('[data-map-sign-in]', root).hidden = false; return; }
+  form.hidden = false;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = $('button', form);
+    button.disabled = true;
+    try { await join(form.elements.code.value.trim()); }
+    catch (error) { message(status, error.message, true); }
+    finally { button.disabled = false; }
+  });
+  $('[data-map-leave]', root).addEventListener('click', async () => { await leave(); message(status, 'Mapa skupiny je zavretá.'); });
+  toggle.addEventListener('click', async () => {
+    if (activeShare) { await stop(); clearTimeout(readTimer); refresh(); return; }
+    if (!navigator.geolocation || !window.isSecureContext) {
+      message(status, 'Tento prehliadač nemá prístup k zisťovaniu polohy.', true);
+      return;
+    }
+    activeShare = crypto.randomUUID();
+    toggle.textContent = 'Zastaviť zdieľanie';
+    message(status, 'Zisťujem polohu. Potvrď prístup v prehliadači.');
+    pulse(activeShare);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearTimeout(readTimer);
+      stop();
+    } else refresh();
+  });
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('storage', (event) => { if (event.key === accountKey && event.newValue !== token) leave(); });
+  try {
+    const remembered = sessionStorage.getItem(roomKey);
+    if (remembered) join(remembered).catch(() => sessionStorage.removeItem(roomKey));
+  } catch { /* Storage is optional. */ }
+}

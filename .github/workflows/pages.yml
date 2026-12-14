@@ -25,6 +25,7 @@ jobs:
       - run: node src/build.mjs
         env:
           TRIP_API_URL: ${{ vars.TRIP_API_URL }}
+          MAPY_API_KEY: ${{ vars.MAPY_API_KEY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:

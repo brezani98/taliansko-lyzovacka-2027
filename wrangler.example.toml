@@ -1,8 +1,12 @@
 name = "taliansko-lyzovacka-2027"
 main = "server/api.mjs"
 compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 preview_urls = false
+
+[triggers]
+crons = ["*/5 * * * *"]
 
 [vars]
 FRONTEND_ORIGIN = "https://brezani98.github.io"

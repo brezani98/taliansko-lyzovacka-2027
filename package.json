@@ -5,6 +5,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "build": "node src/build.mjs",
-    "dev": "node src/build.mjs && node server/local.mjs"
+    "dev": "node src/build.mjs && node server/local.mjs",
+    "test": "node --test"
   }
 }

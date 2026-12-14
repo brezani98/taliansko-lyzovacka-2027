@@ -26,21 +26,35 @@ export const sources = {
 export const resorts = [
   {
     name: 'Sella Nevea', id: 'sella-nevea', place: 'Piazzale Slovenia, Sella Nevea',
-    feature: 'Pod masívom Canin',
+    feature: 'Pod masívom Canin', coordinates: [46.38742, 13.4727],
+    photo: { file: 'sella-nevea.jpg', width: 960, height: 662, alt: 'Zasnežená dolina pri Sella Nevea s masívom Jôf di Montasio', author: 'Johann Jaritz', source: 'https://commons.wikimedia.org/wiki/File:Tarvisio_Sella_Nevea_mit_J%C3%B4f_di_Montasio_10032015_0529.jpg', license: '4.0' },
     description: 'Kompaktné horské stredisko medzi masívmi Canin a Montasio. Od Piazzale Slovenia premáva lanovka smerom k chate Rifugio Celso Gilberti. Dlhšia trať Canin Turistica vedie späť k dolnej stanici. V dolnej časti je aj výuková zóna.',
     map: 'https://www.turismofvg.it/it/montagna365/sella-nevea/ski-map-sella-nevea',
+    skiEmbed: 'https://winter.intermaps.com/sella_nevea?ctrlZoom=true&lang=en&show=slopes&zoomCalculationMode=fit',
+    skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381023',
     weather: 'https://www.bergfex.com/sella-nevea/wetter/prognose/',
     camera: 'https://www.bergfex.com/sella-nevea/webcams/',
+    cameraEmbed: 'https://2665.panomax.com/', cameraPage: 'https://2665.panomax.com/', cameraLabel: 'Panoráma pri hornej stanici Canin',
+    forecastPoint: [46.3717, 13.4613, 1850],
   },
   {
     name: 'Tarvisio', id: 'tarvisio', place: 'Telecabina Monte Lussari, Camporosso',
-    feature: 'Monte Lussari a Di Prampero',
+    feature: 'Monte Lussari a Di Prampero', coordinates: [46.497, 13.5222],
+    photo: { file: 'tarvisio.jpg', width: 960, height: 540, alt: 'Zasnežená horská osada na Monte Lussari nad Tarvisiom', author: 'Lidia.costalonga', source: 'https://commons.wikimedia.org/wiki/File:Monte_Lussari_con_neve_20170205.jpg', license: '4.0' },
     description: 'Rozľahlejšie stredisko s nástupom z Tarvisia aj z Camporossa. Lanovka z Camporossa vedie k horskej osade Monte Lussari. Odtiaľ ide do doliny náročný zjazd Di Prampero. Ľahšie trate hľadaj pri dolnej časti v Tarvisiu.',
     map: 'https://www.turismofvg.it/en/mountain365/tarvisio/ski-map-tarvisio?LangSetCMS=en',
+    skiEmbed: 'https://winter.intermaps.com/tarvisio?ctrlZoom=true&lang=en&show=slopes',
+    skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381024',
     weather: 'https://www.bergfex.com/tarvisio/wetter/prognose/',
     camera: 'https://www.bergfex.com/tarvisio/webcams/',
+    cameraEmbed: 'https://couchtourist.com/embed/cam/82979/', cameraPage: 'https://couchtourist.com/cams/italy/friuli-venezia-giulia/monte-lussari-sanctuary/',
+    cameraLabel: 'Výhľad na svätyňu na Monte Lussari',
+    cameraArchive: 'https://www.youtube.com/watch?v=gZ_HZ7HoQvY',
+    forecastPoint: [46.4800, 13.5228, 1790],
   },
 ];
+
+export const cavePhoto = { file: 'cave-del-predil.jpg', width: 960, height: 720, alt: 'Cave del Predil pri vstupe do obce', author: 'ЭЯMДИИФ БIFFI', source: 'https://commons.wikimedia.org/wiki/File:Cave_del_Predil_-_panoramio.jpg', license: '3.0' };
 
 export const days = [
   ['2027-02-05', 'Pi 5. 2.', 'Cesta a príchod', 'Odchod zo Žiliny a Bratislavy, ubytovanie a prvý nákup.'],
@@ -51,6 +65,26 @@ export const days = [
   ['2027-02-10', 'St 10. 2.', 'Sneh rozhodne', 'Piaty lyžiarsky deň v stredisku s lepšími podmienkami.'],
   ['2027-02-11', 'Št 11. 2.', 'Rezerva alebo výlet', 'Jazero Predil, baňa Raibl, jazerá Fusine alebo lyžovanie navyše.'],
   ['2027-02-12', 'Pi 12. 2.', 'Návrat domov', 'Odovzdať ubytovanie, naložiť autá a vyraziť na Slovensko.'],
+];
+
+export const mealOptions = {
+  breakfast: [
+    ['eggs', 'Vajíčka, párky, zelenina a pečivo'],
+    ['cereal', 'Cereálie s mliekom, napríklad Cini Minis'],
+    ['rice', 'Ryžová kaša s mliekom'],
+    ['ham', 'Pečivo so šunkou a zeleninou'],
+  ],
+  dinner: [
+    ['soup', 'Zeleninová polievka a pečivo'],
+    ['chicken', 'Pečené kura'],
+    ['tortillas', 'Tortily s kuracinou a zeleninou'],
+    ['pork', 'Trhané bravčové mäso'],
+    ['pizza', 'Pizza v Tarvisiu'],
+  ],
+};
+
+export const sharedGear = [
+  ['speaker', 'Reproduktor'], ['laptop', 'Notebook'], ['games', 'Spoločenské hry'],
 ];
 
 export const packing = [
