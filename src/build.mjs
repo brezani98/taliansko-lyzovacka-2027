@@ -1,9 +1,10 @@
-import { cp, mkdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { cavePhoto, days, mealOptions, packing, resorts, sharedGear, sources, trip } from './trip.mjs';
 import { sharedScopes } from './shared-scopes.mjs';
 
 const out = new URL('../dist/', import.meta.url);
+await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await cp(new URL('../public/', import.meta.url), out, { recursive: true });
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
@@ -32,7 +33,7 @@ function navigationLinks(origin) {
 const pages = {
   home: ['', 'Úvod'], info: ['informacie', 'Informácie'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
   resorts: ['strediska', 'Strediská'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
-  packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'], dashboard: ['dashboard', 'Nástenka'],
+  packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
 };
 const hrefFor = (from, to) => `${from === 'home' ? './' : '../'}${pages[to][0] ? `${pages[to][0]}/` : ''}`;
 const action = (from, to, label, secondary = false) => local(hrefFor(from, to), label, `button${secondary ? ' button-secondary' : ''}`);
@@ -111,14 +112,29 @@ const resortsPage = () => `${intro('Strediská a výlety', 'Kam na lyže a čo v
     ${panel('Monte Lussari', editable('lussari', 'p', 'Horská osada s výhľadom na Alpy. Z Camporossa sa dá vyviezť kabínkovou lanovkou aj bez lyží, ak je v prevádzke.', 'Monte Lussari') + external(sources.lussari, 'Informácie o Monte Lussari'))}
   </div>`, 'vylety', 'resorts-trips')}`;
 
-const weather = () => `${intro('Počasie na svahu', 'Predpoveď, sneh a webkamery pre obe strediská.', snowPhoto)}
-  ${section('Predpoveď po dňoch', `<div data-forecast data-days="${escape(JSON.stringify(days.map(([day]) => day)))}" data-points="${escape(JSON.stringify(resorts.map(({ name, forecastPoint }) => ({ name, forecastPoint }))))}">
+const weatherLocations = [
+  { id: 'sella-nevea', name: 'Sella Nevea', points: [
+    { name: 'Dolná stanica', forecastPoint: [46.38742, 13.4727, 1190] },
+    { name: 'Horná stanica', forecastPoint: resorts[0].forecastPoint },
+  ], camera: resorts[0] },
+  { id: 'tarvisio', name: 'Tarvisio', points: [
+    { name: 'Dolná stanica · Camporosso', forecastPoint: [46.5058, 13.5290, 805] },
+    { name: 'Horná stanica · Monte Lussari', forecastPoint: resorts[1].forecastPoint },
+  ], camera: resorts[1] },
+  { id: 'cave-del-predil', name: 'Cave del Predil', points: [
+    { name: 'Obec', forecastPoint: [trip.stay.latitude, trip.stay.longitude, 900] },
+  ] },
+];
+
+const weather = () => `${intro('Počasie na svahu', 'Vyber lokalitu a pozri si predpoveď aj príslušnú webkameru.', snowPhoto)}
+  ${section('Predpoveď a webkamera', `<div data-forecast data-days="${escape(JSON.stringify(days.map(([day]) => day)))}" data-points="${escape(JSON.stringify(weatherLocations.flatMap((location) => location.points.map((point) => ({ ...point, locationId: location.id })))))}" data-locations="${escape(JSON.stringify(weatherLocations.map(({ id, name, camera }) => ({ id, name, weather: camera?.weather, camera: camera ? { label: camera.cameraLabel, embed: camera.cameraEmbed, page: camera.cameraPage, bergfex: camera.camera } : null }))))}">
+    <div class="weather-location-switch" role="group" aria-label="Vyber lokalitu">${weatherLocations.map(({ id, name }, index) => `<button class="button button-secondary" data-weather-location="${id}" type="button" aria-pressed="${index === 0}">${name}</button>`).join('')}</div>
     <div class="actions forecast-switch"><button class="button button-secondary" data-forecast-period="current" type="button" aria-pressed="true">Najbližšie dni</button><button class="button button-secondary" data-forecast-period="trip" type="button" aria-pressed="false">Termín pobytu</button></div>
-    <p class="note" data-forecast-status role="status">Načítavam predpoveď…</p><div data-forecast-days></div>
-    <p class="note">Teplota, nový sneh a nárazy vetra sú modelové údaje pre hornú časť stredísk. ${external('https://open-meteo.com/', 'Predpoveď Open-Meteo (CC BY 4.0)')}. ${resorts.map((r) => external(r.weather, `${r.name} na Bergfexe`)).join(' · ')}</p>
-    <noscript><p>Predpoveď na tejto stránke potrebuje JavaScript. Odkazy na Bergfex sú dostupné vyššie.</p></noscript>
+    <p class="note" data-forecast-status role="status">Načítavam predpoveď…</p><div data-forecast-days></div><p data-weather-source hidden><a class="text-link" target="_blank" rel="noopener noreferrer">Detailná predpoveď na Bergfexe</a></p>
+    <div class="weather-camera" data-weather-camera></div>
+    <p class="note">Teploty, sneženie a vietor sú modelové údaje pre dolnú aj hornú stanicu. ${external('https://open-meteo.com/', 'Predpoveď Open-Meteo (CC BY 4.0)')}.</p>
+    <noscript><p>Predpoveď na tejto stránke potrebuje JavaScript.</p></noscript>
   </div>`, '', 'weather-forecast')}
-  ${section('Zábery z webkamier', `<div class="columns">${resorts.map((r) => `<article class="embed-panel"><h3>${r.name}</h3>${editable(r.id, 'p', r.cameraLabel, `Záber ${r.name}`, 'feature')}<iframe class="webcam-embed" title="Webkamera, ${r.name}, ${r.cameraLabel}" src="${escape(r.cameraEmbed)}" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe><div class="actions">${external(r.cameraPage, 'Otvoriť kameru')}${external(r.camera, 'Ďalšie zábery na Bergfexe')}${r.cameraArchive ? external(r.cameraArchive, 'Archívny záber feratel (2024)') : ''}</div></article>`).join('')}</div>${note(`Zábery poskytujú ${external('https://2665.panomax.com/', 'Panomax')} a ${external('https://couchtourist.com/cams/italy/friuli-venezia-giulia/monte-lussari-sanctuary/', 'CouchTourist')}. ${external('https://www.turismofvg.it/en/webcam', 'Webkamery PromoTurismoFVG')}.`)}`, '', 'weather-cameras')}
   ${section('Aktuálne otvorené trate', `<div class="actions">${resorts.map((r) => external(r.map, r.name, 'button button-secondary')).join('')}</div>`, '', 'weather-trails')}`;
 
 const mealHints = [
@@ -191,15 +207,13 @@ const map = () => `<header class="program-heading container"><div><h1>Mapa okoli
     </section>
   </div>`;
 
-const dashboard = () => `<section class="container conversation" aria-labelledby="conversation-title"><div class="conversation-heading"><div><span class="eyebrow">PARTIA · 5. – 12. FEBRUÁR</span><h1 id="conversation-title">Konverzácia</h1></div><span class="conversation-mark" aria-hidden="true">✳</span></div><p class="conversation-signin" data-discussion-login hidden>Na odoslanie správy sa ${iconLink('../konto/', 'prihlás', '↗')}.</p><form class="panel discussion-new" data-thread-form><label><span class="visually-hidden">Nový odkaz pre partiu</span><textarea name="message" maxlength="1200" rows="2" placeholder="Napíš, čo treba doriešiť…" required></textarea></label><div class="discussion-compose"><p class="note" data-discussion-status role="status">Načítavam konverzáciu…</p><button class="button" type="submit">Odoslať</button></div></form><div class="discussion-list" data-discussions></div></section>`;
-
-const content = { home, info, stay, program, resorts: resortsPage, food, weather, packing: packingPage, account, map, dashboard };
+const content = { home, info, stay, program, resorts: resortsPage, food, weather, packing: packingPage, account, map };
 
 function template(key) {
   const root = hrefFor(key, 'home');
-  const navIcons = { info: 'info', program: 'program', stay: 'stay', resorts: 'resorts', food: 'food', weather: 'weather', packing: 'packing', map: 'map', dashboard: 'dashboard' };
-  const navLabels = { info: 'Informácie', program: 'Program', stay: 'Ubytovanie', resorts: 'Strediská', food: 'Strava', weather: 'Počasie', packing: 'Balenie', map: 'Mapa', dashboard: 'Konverzácia' };
-  const nav = ['info', 'program', 'stay', 'resorts', 'food', 'weather', 'packing', 'map', 'dashboard'].map((name) =>
+  const navIcons = { info: 'info', program: 'program', stay: 'stay', resorts: 'resorts', food: 'food', weather: 'weather', packing: 'packing', map: 'map' };
+  const navLabels = { info: 'Informácie', program: 'Program', stay: 'Ubytovanie', resorts: 'Strediská', food: 'Strava', weather: 'Počasie', packing: 'Balenie', map: 'Mapa' };
+  const nav = ['info', 'program', 'stay', 'resorts', 'food', 'weather', 'packing', 'map'].map((name) =>
     `<a href="${hrefFor(key, name)}" aria-label="${navLabels[name]}"${key === name ? ' aria-current="page"' : ''}><span class="nav-icon nav-icon-${navIcons[name]}" aria-hidden="true"></span>${navLabels[name]}</a>`).join('');
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;
   return `<!doctype html>
@@ -223,7 +237,7 @@ function template(key) {
     <a class="button button-secondary account-link" href="${hrefFor(key, 'account')}"${key === 'account' ? ' aria-current="page"' : ''}>Konto</a>
     <details class="mobile-nav"><summary aria-label="Otvoriť menu"><span aria-hidden="true">☰</span></summary><nav aria-label="Hlavná navigácia">${nav}</nav></details>
   </div></header>
-  ${['account', 'dashboard'].includes(key) ? '' : '<div class="container shared-toolbar" data-shared-toolbar hidden><button type="button" class="button button-secondary" data-shared-toggle aria-pressed="false">Upraviť plán</button><p data-shared-status role="status"></p></div>'}
+  ${key === 'account' ? '' : '<div class="container shared-toolbar" data-shared-toolbar hidden><button type="button" class="button button-secondary" data-shared-toggle aria-pressed="false">Upraviť plán</button><p data-shared-status role="status"></p></div>'}
   <main id="obsah">${content[key]()}</main>
   <footer class="site-footer"><div class="container footer-inner"><div><a class="brand" href="${root}"><span class="brand-mark" aria-hidden="true"></span>Taliansko 2027</a><p>${trip.dates}, Cave del Predil</p></div>
     <div class="footer-links">${local(hrefFor(key, 'packing'), 'Balenie a úlohy', 'text-link')}${local(hrefFor(key, 'info'), 'Všetky informácie', 'text-link')}</div>

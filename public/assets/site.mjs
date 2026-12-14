@@ -61,40 +61,7 @@ function countdown(root) {
   tick();
 }
 
-async function dashboardScreen(root) {
-  const list = $('[data-discussions]', root);
-  const status = $('[data-discussion-status]', root);
-  const form = $('[data-thread-form]', root);
-  const login = $('[data-discussion-login]', root);
-  if (!apiBase) { message(status, offline, true); return; }
-  login.hidden = Boolean(token);
-  form.hidden = !token;
-  const render = async () => {
-    const data = await api('/discussions');
-    list.replaceChildren();
-    const posts = [...data.posts].sort((a, b) => a.created_at - b.created_at);
-    for (const post of posts) {
-      const card = document.createElement('article'); card.className = 'chat-message';
-      const meta = document.createElement('small');
-      const timestamp = new Date(Number(post.created_at) * 1000);
-      meta.textContent = `${post.author} · ${Number.isNaN(timestamp.getTime()) ? '' : timestamp.toLocaleString('sk-SK', { dateStyle: 'short', timeStyle: 'short' })}`;
-      const text = document.createElement('p'); text.textContent = post.message;
-      card.append(meta, text); list.append(card);
-    }
-    if (!posts.length) {
-      const empty = document.createElement('p'); empty.className = 'conversation-empty'; empty.textContent = 'Zatiaľ tu nie sú správy. Začni konverzáciu.'; list.append(empty);
-    }
-    message(status, posts.length ? `${posts.length} ${posts.length === 1 ? 'správa' : posts.length < 5 ? 'správy' : 'správ'}` : 'Konverzácia je pripravená.');
-  };
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault(); const values = new FormData(form);
-    try { await api('/discussions', { method: 'POST', body: { subject: 'Správa', message: values.get('message') } }); form.reset(); await render(); }
-    catch (error) { message(status, error.message, true); }
-  });
-  try { await render(); } catch (error) { message(status, error.message, true); }
-}
-
-const linkIcons = new Map([['/informacie/', '↗'], ['/program/', '▤'], ['/strava/', '◉'], ['/dashboard/', '☰'], ['/mapa/', '⌖'], ['/strediska/', '❄'], ['/pocasie/', '☁'], ['/balenie/', '✓'], ['/ubytovanie/', '⌂'], ['/konto/', '●']]);
+const linkIcons = new Map([['/informacie/', '↗'], ['/program/', '▤'], ['/strava/', '◉'], ['/mapa/', '⌖'], ['/strediska/', '❄'], ['/pocasie/', '☁'], ['/balenie/', '✓'], ['/ubytovanie/', '⌂'], ['/konto/', '●']]);
 for (const link of document.querySelectorAll('a')) {
   if (link.querySelector('[aria-hidden="true"]')) continue;
   const path = new URL(link.href, location.href).pathname;
@@ -453,7 +420,6 @@ function budgetScreen(root) {
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('.light')) prism($('.light'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
-if ($('[data-discussions]')) dashboardScreen($('[data-discussions]').closest('main'));
 if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('[data-budget]')) budgetScreen($('[data-budget]'));

@@ -113,7 +113,6 @@ button { cursor: pointer; }
 .nav-icon-weather { background-position: 100% 50%; }
 .nav-icon-packing { background-position: 0 100%; }
 .nav-icon-map { background-position: 50% 100%; }
-.nav-icon-dashboard { background-position: 100% 100%; }
 .schedule-icon { display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; margin-inline-end: .4rem; border-radius: 50%; background: var(--color-accent-soft); font-size: .9rem; }
 figure { margin: 0; min-width: 0; }
 figure img { width: 100%; object-fit: cover; background: var(--color-shade); }
@@ -150,6 +149,8 @@ figcaption { padding: var(--space-2xs) var(--space-xs); color: var(--color-muted
 .webcam-embed { aspect-ratio: 16 / 9; }
 .forecast-switch { margin-top: 0; }
 .forecast-switch [aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-hi); border-color: var(--color-shade-2); }
+.weather-location-switch { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+.weather-location-switch [aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-hi); border-color: var(--color-shade-2); }
 .forecast-resort { margin-top: var(--space-md); }
 .forecast-resort h3 { margin-bottom: var(--space-xs); }
 .forecast-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(110px, 1fr); gap: var(--space-xs); overflow-x: auto; margin: 0; padding: 0 0 var(--space-xs); list-style: none; }
@@ -158,10 +159,15 @@ figcaption { padding: var(--space-2xs) var(--space-xs); color: var(--color-muted
 .forecast-day strong { font-family: var(--font-display); color: var(--color-ink); font-variant-numeric: tabular-nums; font-size: 1.15rem; }
 .forecast-day small, .weather-unavailable { color: var(--color-muted); font-size: 0.8125rem; }
 .weather-condition { width: fit-content; padding-inline: var(--space-2xs); border-radius: var(--space-2xs); background: var(--color-paper-2); font-size: 0.8125rem; }
+.weather-icon { margin-inline-end: .3em; font-size: 1.05rem; }
 .weather-sun { background: var(--weather-sun); }
 .weather-snow { background: var(--weather-snow); }
 .weather-rain { background: var(--weather-rain); }
 .weather-storm { background: var(--weather-storm); }
+.weather-camera { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
+.weather-camera > h3 { margin-bottom: var(--space-xs); }
+.weather-camera > p { margin-block: var(--space-xs); }
+.weather-camera .webcam-embed { display: block; width: 100%; margin-top: var(--space-sm); border: 0; border-radius: var(--radius-inner); background: var(--color-shade); }
 .meal-days { margin-top: var(--space-md); border-top: 1px solid var(--color-rule); }
 .meal-day { border-bottom: 1px solid var(--color-rule); }
 .meal-day summary { display: list-item; min-height: 44px; padding-block: var(--space-sm); cursor: pointer; }
@@ -340,7 +346,6 @@ td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .quick-links a + a { border-top: 0; }
   .page-intro { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-md) var(--space-lg); }
   .page-intro img { height: clamp(122px, 32vw, 176px); }
-  .conversation { min-height: 78svh; padding-block: var(--space-md) var(--space-lg); }
   .chat-message { max-width: 95%; }
   .table-wrap { overflow: visible; }
   table, tbody, tr, td { display: block; min-width: 0; }
@@ -354,7 +359,7 @@ td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Frosted glass surfaces inspired by iOS Liquid Glass. */
 .site-header { position: sticky; top: 10px; z-index: 20; }
-.navigation, .panel, .countdown, .mobile-nav nav, .shared-toolbar, .forecast-day, .resort-preview, .resort-detail, .meal-day, .estimate-total, .map-panel, .group-panel, .discussion-thread {
+.navigation, .panel, .countdown, .mobile-nav nav, .shared-toolbar, .forecast-day, .resort-preview, .resort-detail, .meal-day, .estimate-total, .map-panel, .group-panel {
   background-color: color-mix(in srgb, var(--color-well) 76%, transparent);
   border: 1px solid color-mix(in srgb, white 58%, var(--color-rule));
   box-shadow: 0 10px 32px rgb(34 51 60 / 9%), inset 0 1px 0 rgb(255 255 255 / 82%);
@@ -362,33 +367,12 @@ td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
   -webkit-backdrop-filter: blur(20px) saturate(1.35);
 }
 .navigation { border-radius: 28px; }
-.panel, .discussion-thread { border-radius: 24px; }
+.panel { border-radius: 24px; }
 .button, .plain-button, .mobile-nav summary { border-radius: 999px; }
 .content-section { scroll-margin-top: 90px; }
 .link-icon { display: inline-grid; place-items: center; flex: 0 0 1.15em; width: 1.15em; margin-inline-end: .38em; font-weight: 700; text-decoration: none; }
 .icon-link { display: inline-flex; align-items: center; gap: .3em; }
 .mobile-nav summary span { font-size: 1.2rem; }
-.discussion-list { display: grid; gap: var(--gap-columns); margin-top: var(--space-md); }
-.discussion-thread { gap: var(--space-xs); width: 100%; }
-.discussion-thread small { color: var(--color-muted); }
-.discussion-replies { display: grid; gap: var(--space-xs); width: 100%; margin-top: var(--space-sm); }
-.discussion-replies p { padding: var(--space-sm); border-radius: 16px; background: color-mix(in srgb, white 55%, transparent); }
-.discussion-reply { grid-template-columns: minmax(0, 1fr) auto; align-items: end; margin-top: var(--space-xs); }
-.discussion-new { max-width: 760px; margin-top: var(--space-md); }
-.conversation { max-width: 840px; min-height: min(76vh, 880px); padding-block: var(--space-lg) var(--space-xl); }
-.conversation-heading { display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--space-md); border-bottom: 1px solid var(--color-rule); }
-.eyebrow { color: var(--color-muted); font-size: .78rem; font-weight: 600; letter-spacing: .1em; }
-.conversation-mark { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--color-accent-soft); color: var(--color-accent-hi); font-size: 1.5rem; }
-.discussion-new { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); max-width: none; margin-top: var(--space-md); padding: var(--space-sm); }
-.discussion-new textarea { width: 100%; min-height: 4.5rem; resize: vertical; border: 0; background: transparent; box-shadow: none; }
-.discussion-compose { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding-inline: var(--space-xs); }
-.discussion-compose .note, .discussion-compose p { margin: 0; }
-.conversation-signin { margin-top: var(--space-md); color: var(--color-muted); }
-.discussion-list { gap: var(--space-sm); }
-.chat-message { max-width: 88%; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-rule); border-radius: 20px 20px 20px 6px; background: var(--color-well); box-shadow: var(--edge-light); }
-.chat-message small { color: var(--color-muted); }
-.chat-message p { margin-top: var(--space-2xs); white-space: pre-wrap; overflow-wrap: anywhere; }
-.conversation-empty { padding-block: var(--space-xl); color: var(--color-muted); text-align: center; }
 @media (max-width: 29rem) {
   .facts div { grid-template-columns: minmax(0, 1fr); }
   .schedule li { grid-template-columns: 82px minmax(0, 1fr); gap: var(--space-sm); }
