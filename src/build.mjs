@@ -6,7 +6,7 @@ import { sharedScopes } from './shared-scopes.mjs';
 const out = new URL('../dist/', import.meta.url);
 await mkdir(out, { recursive: true });
 await cp(new URL('../public/', import.meta.url), out, { recursive: true });
-const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') ?? '';
+const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 
