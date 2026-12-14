@@ -29,7 +29,7 @@ function navigationLinks(origin) {
 }
 
 const pages = {
-  home: ['', 'Úvod'], info: ['informacie', 'Informácie'], program: ['program', 'Program'],
+  home: ['', 'Úvod'], info: ['informacie', 'Informácie'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
   resorts: ['strediska', 'Strediská'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
   budget: ['rozpocet', 'Rozpočet'], packing: ['balenie', 'Balenie'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
 };
@@ -93,13 +93,20 @@ const info = () => `${intro('Základné informácie', 'Trasa na sedem nocí v Ca
     <div><dt>Pobyt</dt><dd>${trip.dates}</dd></div>
     <div><dt>Príchod a odovzdanie</dt><dd>${editable('arrivals', 'span', `${trip.checkIn || 'Čas príchodu upresníme.'} ${trip.checkOut || 'Čas odovzdania upresníme.'}`, 'Príchod a odovzdanie')}</dd></div>
     <div><dt>Parkovanie</dt><dd>${editable('parking', 'span', trip.parking || 'Pokyny upresníme.', 'Parkovanie')}</dd></div>
-  </dl>${navigationLinks()}`, 'ubytovanie', 'info-stay')}
+  </dl><div class="actions">${action('info', 'stay', 'Pozrieť apartmán')}${external(trip.stay.map, 'Otvoriť miesto na mape', 'button button-secondary')}</div>`, 'ubytovanie', 'info-stay')}
   ${section('Čo vybaviť vopred', `<ul class="prose-list">
     <li>${external(sources.vignette, 'Rakúska digitálna diaľničná známka')}. Desaťdňová od 5. 2. pokryje aj návrat 12. 2. Pred nákupom skontroluj EČV a dátum platnosti. ${external(sources.tolls, 'Pravidlá ASFINAG')}</li>
     <li>${external(sources.slovakia, 'Slovenská elektronická známka')} podľa zvolenej trasy.</li>
     <li>Cestovné poistenie so zimnými športmi. Na talianskych zjazdovkách platí povinnosť mať poistenie zodpovednosti a vhodnú prilbu. ${external(sources.rules, 'Pravidlá PromoTurismoFVG')}</li>
     <li>${editable('winter-car', 'span', 'Skontroluj zimnú výbavu auta, reťaze a miesto na výstroj.', 'Zimná výbava auta')}</li>
   </ul><div class="actions">${action('info', 'packing', 'Čo zbaliť a vybaviť', true)}</div>`, '', 'info-ready')} `;
+
+const stay = () => `${intro('Julian Alps Apartment', 'Priestranný apartmán v Cave del Predil pre spoločnú lyžovačku až dvanástich ľudí.', cavePhoto, external(trip.stay.map, 'Otvoriť miesto na mape', 'button button-secondary'))}
+  ${section('Priestor pre celú partiu', `<p class="lead">Pohodlné lôžka až pre 10 ľudí a dve prístelky. Veľká kuchyňa a terasa dávajú dosť miesta na spoločné jedlo, oddych aj plánovanie ďalšieho dňa.</p><div class="stay-facts"><article><strong>10 + 2</strong><span>lôžok a prísteliek</span></article><article><strong>27 m²</strong><span>terasa pre 10 až 12 ľudí</span></article><article><strong>2</strong><span>toalety</span></article></div>`, 'kapacita', 'info-stay')}
+  ${section('Spálne a obývacia izba', `<div class="stay-rooms"><article class="panel stay-room"><span class="stay-number">01</span><h3>Hlavná spálňa</h3><p>Manželská posteľ a dve samostatné postele s rozmermi 200 × 80 cm. Súčasťou izby je pracovný stôl so stoličkou a skriňa.</p></article><article class="panel stay-room"><span class="stay-number">02</span><h3>Druhá spálňa</h3><p>Manželská posteľ, dve samostatné postele s rozmermi 200 × 80 cm a skriňa.</p></article><article class="panel stay-room"><span class="stay-number">03</span><h3>Obývacia izba</h3><p>Rozkladací gauč so šírkou 145 cm a dve samostatné prístelky s rozmermi 200 × 80 cm. Priestor dopĺňa televízor.</p></article></div>`, 'izby', 'info-stay')}
+  ${section('Kuchyňa a kúpeľňa', `<div class="columns stay-feature"><article class="panel"><h3>Veľká kuchyňa a jedáleň</h3><p>Plne vybavená kuchyňa s chladničkou, mikrovlnkou a umývačkou riadu. Jedálenský stôl pohodlne usadí desať ľudí.</p><p>K dispozícii je kávovar Dolce Gusto, moka kanvica, rýchlovarná kanvica a toastovač. Kapsule Dolce Gusto si treba priniesť.</p></article><article class="panel"><h3>Kúpeľňa a praktické vybavenie</h3><p>Sprcha, dve toalety, uteráky a základné toaletné potreby. Fén, práčka, sušička aj sušiak na lyžiarky pomôžu po dni na svahu.</p><p>V apartmáne je Wi-Fi, televízor s Disney+ a O2 TV, spoločenské hry a parkovanie. Domáce zvieratá nie sú povolené.</p></article></div>`, 'vybavenie', 'info-stay')}
+  ${section('Terasa na spoločné večery', `<div class="stay-terrace"><div><p class="lead">27 m² priestoru na čerstvom vzduchu.</p><p>Na terase je jedálenský stôl a sedenie pre 10 až 12 ľudí. K dispozícii je aj gril.</p></div><div class="stay-media-placeholder" role="img" aria-label="Priestor pripravený na fotografiu terasy"><span>Terasa apartmánu</span><small>Fotografie pribudnú čoskoro</small></div></div>`, 'terasa', 'info-stay')}
+  ${section('Poloha a príchod', `<dl class="facts"><div><dt>Adresa</dt><dd>${external(trip.stay.map, `${trip.stay.name}, Cave del Predil`)}</dd></div><div><dt>Pobyt</dt><dd>${trip.dates}</dd></div><div><dt>Príchod</dt><dd>${trip.checkIn || 'Čas príchodu upresníme.'}</dd></div><div><dt>Odovzdanie</dt><dd>${trip.checkOut || 'Čas odovzdania upresníme.'}</dd></div></dl><div class="actions">${navigationLinks()}</div>`, '', 'info-travel')}`;
 
 const program = () => `${intro('Program lyžovačky', 'Päť plánovaných dní na svahu a jeden rezervný deň.', snowPhoto)}
   ${section('Plán po dňoch', rowDays(days) + editable('flexibility', 'p', 'Poradie lyžiarskych dní je orientačné. Ráno ho upravíme podľa vetra, snehu a otvorených lanoviek.', 'Poznámka k programu', 'note'), '', 'program-days')}
@@ -160,13 +167,14 @@ const packingPage = () => `${intro('Zoznam na balenie', 'Čo vybaviť a čo zbal
   ${section('Spoločné veci', `<div data-gear><p>Pripíš sa k veci, ktorú prinesieš. Pri každej veci stačí jeden človek.</p><p class="note" data-gear-status role="status">Načítavam spoločný zoznam…</p><p data-gear-login hidden>${local('../konto/', 'Prihlásiť sa', 'text-link')}</p><ul class="gear-list" data-shared-target>${sharedGear.map(([id, title]) => `<li data-gear-item="${id}">${editable(id, 'strong', title, 'Spoločná vec')}<span data-gear-person>Voľné</span><button class="button button-secondary" type="button" data-gear-action hidden>Prinesiem</button></li>`).join('')}</ul></div>`, 'spolocne-veci', 'packing-gear')}`;
 
 const accountFields = (create) => `<label>Meno alebo prezývka<input name="name" minlength="2" maxlength="32" autocomplete="username" required></label><label>Heslo<input name="password" type="password" ${create ? 'minlength="8" ' : ''}maxlength="128" autocomplete="${create ? 'new-password' : 'current-password'}" required${create ? ' placeholder="Aspoň 8 znakov"' : ''}></label>`;
-const account = () => `${intro('Tvoje konto', 'Meno a heslo ti stačia na balenie aj rozpočet.', kitPhoto)}
+const account = () => `${intro('Tvoje konto', 'Pridaj sa k partii. Meno a heslo ti stačia na balenie aj rozpočet.', kitPhoto)}
   <div class="container content-section" data-account>
     <p class="note" data-account-message role="status">Kontrolujem dostupnosť konta…</p>
-    <div class="columns" data-account-start hidden>
-      <section class="panel"><h2>Prihlásiť sa</h2><form data-sign-in>${accountFields(false)}<button class="button" type="submit">Prihlásiť sa</button></form></section>
-      <section class="panel"><h2>Vytvoriť konto</h2><form data-create-account>${accountFields(true)}<button class="button button-secondary" type="submit">Vytvoriť konto</button></form></section>
-    </div>
+    <section class="panel account-panel" data-account-start hidden>
+      <h2 data-account-form-title>Nie si registrovaný na tento parádny výlet? Tak neváhaj!</h2>
+      <form data-create-account>${accountFields(true)}<button class="button" type="submit" data-account-submit>Vytvoriť konto</button></form>
+      <button class="plain-button" data-account-switch type="button" data-mode="register">Už konto máš? Prihlás sa.</button>
+    </section>
     <section class="panel account-panel" data-account-current hidden>
       <h2 data-account-name></h2>
       <form data-upgrade-account hidden><p>Nastav si meno a heslo. Tvoj zoznam zostane v konte.</p>${accountFields(true)}<button class="button" type="submit">Nastaviť heslo</button></form>
@@ -235,11 +243,11 @@ const map = () => `${intro('Zimná mapa', 'Pozri si svahy a dobrovoľne zdieľaj
     </section>
   </div>`;
 
-const content = { home, info, program, resorts: resortsPage, food, weather, budget, packing: packingPage, account, map };
+const content = { home, info, stay, program, resorts: resortsPage, food, weather, budget, packing: packingPage, account, map };
 
 function template(key) {
   const root = hrefFor(key, 'home');
-  const nav = ['info', 'program', 'resorts', 'map', 'food', 'weather', 'budget'].map((name) =>
+  const nav = ['info', 'stay', 'program', 'resorts', 'map', 'food', 'weather', 'budget'].map((name) =>
     `<a href="${hrefFor(key, name)}"${key === name ? ' aria-current="page"' : ''}>${pages[name][1]}</a>`).join('');
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;
   return `<!doctype html>

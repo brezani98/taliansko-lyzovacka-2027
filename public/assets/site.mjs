@@ -100,7 +100,7 @@ async function accountScreen(root) {
   const start = $('[data-account-start]', root);
   const current = $('[data-account-current]', root);
   const create = $('[data-create-account]', root);
-  const signIn = $('[data-sign-in]', root);
+  const switchMode = $('[data-account-switch]', root);
   const upgrade = $('[data-upgrade-account]', root);
 
   function show(account) {
@@ -112,6 +112,21 @@ async function accountScreen(root) {
     if (account.legacy) upgrade.elements.name.value = account.name;
   }
 
+  function setAccountMode(mode) {
+    const registering = mode === 'register';
+    const password = create.elements.password;
+    create.dataset.mode = mode;
+    password.minLength = registering ? 8 : 1;
+    password.autocomplete = registering ? 'new-password' : 'current-password';
+    password.placeholder = registering ? 'Aspoň 8 znakov' : '';
+    $('[data-account-form-title]', start).textContent = registering
+      ? 'Nie si registrovaný na tento parádny výlet? Tak neváhaj!'
+      : 'Vitaj späť! Prihlás sa do svojho konta.';
+    $('[data-account-submit]', create).textContent = registering ? 'Vytvoriť konto' : 'Prihlásiť sa';
+    switchMode.dataset.mode = mode;
+    switchMode.textContent = registering ? 'Už konto máš? Prihlás sa.' : 'Ešte nemáš konto? Zaregistruj sa.';
+  }
+
   async function submit(event, path, method, success) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -120,7 +135,8 @@ async function accountScreen(root) {
     message(status, 'Otváram konto…');
     try {
       const request = { name: form.elements.name.value, password: form.elements.password.value };
-      const account = await api(path, { method, body: request, credential: method === 'PUT' ? token : '' });
+      const endpoint = form.dataset.mode === 'register' ? '/accounts' : '/sessions';
+      const account = await api(endpoint, { method, body: request, credential: method === 'PUT' ? token : '' });
       saveToken(account.token);
       form.reset();
       show(account);
@@ -137,14 +153,15 @@ async function accountScreen(root) {
     return;
   }
   create.addEventListener('submit', (event) => submit(event, '/accounts', 'POST', 'Konto je pripravené.'));
-  signIn.addEventListener('submit', (event) => submit(event, '/sessions', 'POST', 'Si prihlásený.'));
+  switchMode.addEventListener('click', () => setAccountMode(switchMode.dataset.mode === 'register' ? 'login' : 'register'));
   upgrade.addEventListener('submit', (event) => submit(event, '/me/password', 'PUT', 'Meno a heslo sú nastavené.'));
   $('[data-sign-out]', root).addEventListener('click', async () => {
     const credential = token;
     saveToken('');
     show(null);
     message(status, 'Konto je odhlásené na tomto zariadení.');
-    signIn.elements.name.focus();
+    setAccountMode('login');
+    create.elements.name.focus();
     try { await api('/sessions', { method: 'DELETE', credential }); } catch { /* The browser no longer holds the session. */ }
   });
 
@@ -159,11 +176,13 @@ async function accountScreen(root) {
       message(status, '');
     } else {
       await api('/health');
+      setAccountMode('register');
       show(null);
       message(status, '');
     }
   } catch (error) {
     if (error.status === 401) saveToken('');
+    setAccountMode('register');
     show(null);
     message(status, error.message, true);
   }
