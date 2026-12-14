@@ -383,6 +383,7 @@ td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .discussion-new textarea { width: 100%; min-height: 4.5rem; resize: vertical; border: 0; background: transparent; box-shadow: none; }
 .discussion-compose { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding-inline: var(--space-xs); }
 .discussion-compose .note, .discussion-compose p { margin: 0; }
+.conversation-signin { margin-top: var(--space-md); color: var(--color-muted); }
 .discussion-list { gap: var(--space-sm); }
 .chat-message { max-width: 88%; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-rule); border-radius: 20px 20px 20px 6px; background: var(--color-well); box-shadow: var(--edge-light); }
 .chat-message small { color: var(--color-muted); }
