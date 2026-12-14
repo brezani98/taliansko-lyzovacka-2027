@@ -147,8 +147,6 @@ figcaption { padding: var(--space-2xs) var(--space-xs); color: var(--color-muted
 .embed-panel iframe { display: block; width: 100%; margin-top: var(--space-sm); border: 0; border-radius: var(--radius-inner); background: var(--color-shade); }
 .resort-embed { height: clamp(270px, 30vw, 430px); }
 .webcam-embed { aspect-ratio: 16 / 9; }
-.forecast-switch { margin-top: 0; }
-.forecast-switch [aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-hi); border-color: var(--color-shade-2); }
 .weather-location-switch { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-sm); }
 .weather-location-switch [aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-hi); border-color: var(--color-shade-2); }
 .forecast-resort { margin-top: var(--space-md); }
@@ -164,10 +162,6 @@ figcaption { padding: var(--space-2xs) var(--space-xs); color: var(--color-muted
 .weather-snow { background: var(--weather-snow); }
 .weather-rain { background: var(--weather-rain); }
 .weather-storm { background: var(--weather-storm); }
-.weather-camera { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
-.weather-camera > h3 { margin-bottom: var(--space-xs); }
-.weather-camera > p { margin-block: var(--space-xs); }
-.weather-camera .webcam-embed { display: block; width: 100%; margin-top: var(--space-sm); border: 0; border-radius: var(--radius-inner); background: var(--color-shade); }
 .meal-days { margin-top: var(--space-md); border-top: 1px solid var(--color-rule); }
 .meal-day { border-bottom: 1px solid var(--color-rule); }
 .meal-day summary { display: list-item; min-height: 44px; padding-block: var(--space-sm); cursor: pointer; }

@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261214-4';
+const assetVersion = '20261214-5';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -62,7 +62,7 @@ function countdown(root) {
   tick();
 }
 
-const linkIcons = new Map([['/informacie/', '↗'], ['/program/', '▤'], ['/strava/', '◉'], ['/mapa/', '⌖'], ['/strediska/', '❄'], ['/pocasie/', '☁'], ['/balenie/', '✓'], ['/ubytovanie/', '⌂'], ['/konto/', '●']]);
+const linkIcons = new Map([['/informacie/', '↗'], ['/program/', '▤'], ['/strava/', '◉'], ['/mapa/', '⌖'], ['/strediska/', '❄'], ['/kamery/', '◉'], ['/pocasie/', '☁'], ['/balenie/', '✓'], ['/ubytovanie/', '⌂'], ['/konto/', '●']]);
 for (const link of document.querySelectorAll('a')) {
   if (link.querySelector('[aria-hidden="true"]')) continue;
   const path = new URL(link.href, location.href).pathname;

@@ -10,7 +10,7 @@ await cp(new URL('../public/', import.meta.url), out, { recursive: true });
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261214-4';
+const assetVersion = '20261214-5';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -34,7 +34,7 @@ function navigationLinks(origin) {
 const pages = {
   home: ['', 'Úvod'], info: ['informacie', 'Informácie'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
   resorts: ['strediska', 'Strediská'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
-  packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
+  cameras: ['kamery', 'Kamery'], packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
 };
 const hrefFor = (from, to) => `${from === 'home' ? './' : '../'}${pages[to][0] ? `${pages[to][0]}/` : ''}`;
 const action = (from, to, label, secondary = false) => local(hrefFor(from, to), label, `button${secondary ? ' button-secondary' : ''}`);
@@ -90,7 +90,7 @@ const info = () => `${intro('Základné informácie', 'Termín, cesta a príprav
     <li>${external(sources.slovakia, 'Slovenská elektronická známka')} podľa zvolenej trasy.</li>
     <li>Cestovné poistenie so zimnými športmi. Na talianskych zjazdovkách platí povinnosť mať poistenie zodpovednosti a vhodnú prilbu. ${external(sources.rules, 'Pravidlá PromoTurismoFVG')}</li>
     <li>${editable('winter-car', 'span', 'Skontroluj zimnú výbavu auta, reťaze a miesto na výstroj.', 'Zimná výbava auta')}</li>
-  </ul><div class="actions">${action('info', 'packing', 'Otvoriť balenie a úlohy', true)}${action('info', 'stay', 'Informácie o ubytovaní')}${action('info', 'resorts', 'Strediská a výlety')}${action('info', 'weather', 'Počasie a kamery')}</div>`, '', 'info-ready')} `;
+  </ul><div class="actions">${action('info', 'packing', 'Otvoriť balenie a úlohy', true)}${action('info', 'stay', 'Informácie o ubytovaní')}${action('info', 'resorts', 'Strediská a výlety')}${action('info', 'weather', 'Počasie')}${action('info', 'cameras', 'Webkamery')}</div>`, '', 'info-ready')} `;
 
 const stay = () => `${intro('Julian Alps Apartment', 'Priestranný apartmán v Cave del Predil pre spoločnú lyžovačku až dvanástich ľudí.', cavePhoto, external(trip.stay.map, 'Otvoriť miesto na mape', 'button button-secondary'))}
   ${section('Priestor pre celú partiu', `<p class="lead">Pohodlné lôžka až pre 10 ľudí a dve prístelky. Veľká kuchyňa a terasa dávajú dosť miesta na spoločné jedlo, oddych aj plánovanie ďalšieho dňa.</p><div class="stay-facts"><article><strong>10 + 2</strong><span>lôžok a prísteliek</span></article><article><strong>27 m²</strong><span>terasa pre 10 až 12 ľudí</span></article><article><strong>2</strong><span>toalety</span></article></div>`, 'kapacita', 'info-stay')}
@@ -117,26 +117,26 @@ const weatherLocations = [
   { id: 'sella-nevea', name: 'Sella Nevea', points: [
     { name: 'Dolná stanica', forecastPoint: [46.38742, 13.4727, 1190] },
     { name: 'Horná stanica', forecastPoint: resorts[0].forecastPoint },
-  ], camera: resorts[0] },
+  ] },
   { id: 'tarvisio', name: 'Tarvisio', points: [
     { name: 'Dolná stanica · Camporosso', forecastPoint: [46.5058, 13.5290, 805] },
     { name: 'Horná stanica · Monte Lussari', forecastPoint: resorts[1].forecastPoint },
-  ], camera: resorts[1] },
+  ] },
   { id: 'cave-del-predil', name: 'Cave del Predil', points: [
     { name: 'Obec', forecastPoint: [trip.stay.latitude, trip.stay.longitude, 900] },
   ] },
 ];
 
-const weather = () => `${intro('Počasie na svahu', 'Vyber lokalitu a pozri si predpoveď aj príslušnú webkameru.', snowPhoto)}
-  ${section('Predpoveď a webkamera', `<div data-forecast data-days="${escape(JSON.stringify(days.map(([day]) => day)))}" data-points="${escape(JSON.stringify(weatherLocations.flatMap((location) => location.points.map((point) => ({ ...point, locationId: location.id })))))}" data-locations="${escape(JSON.stringify(weatherLocations.map(({ id, name, camera }) => ({ id, name, weather: camera?.weather, camera: camera ? { label: camera.cameraLabel, embed: camera.cameraEmbed, page: camera.cameraPage, bergfex: camera.camera } : null }))))}">
+const weather = () => `<header class="program-heading container"><div><h1>Počasie</h1><p class="lead">Predpoveď na najbližšie dni pre vybranú lokalitu.</p></div></header>
+  ${section('Predpoveď po dňoch', `<div data-forecast data-points="${escape(JSON.stringify(weatherLocations.flatMap((location) => location.points.map((point) => ({ ...point, locationId: location.id })))))}">
     <div class="weather-location-switch" role="group" aria-label="Vyber lokalitu">${weatherLocations.map(({ id, name }, index) => `<button class="button button-secondary" data-weather-location="${id}" type="button" aria-pressed="${index === 0}">${name}</button>`).join('')}</div>
-    <div class="actions forecast-switch"><button class="button button-secondary" data-forecast-period="current" type="button" aria-pressed="true">Najbližšie dni</button><button class="button button-secondary" data-forecast-period="trip" type="button" aria-pressed="false">Termín pobytu</button></div>
-    <p class="note" data-forecast-status role="status">Načítavam predpoveď…</p><div data-forecast-days></div><p data-weather-source hidden><a class="text-link" target="_blank" rel="noopener noreferrer">Detailná predpoveď na Bergfexe</a></p>
-    <div class="weather-camera" data-weather-camera></div>
-    <p class="note">Teploty, sneženie a vietor sú modelové údaje pre dolnú aj hornú stanicu. ${external('https://open-meteo.com/', 'Predpoveď Open-Meteo (CC BY 4.0)')}.</p>
+    <p class="note" data-forecast-status role="status">Načítavam predpoveď…</p><div data-forecast-days></div>${external('https://open-meteo.com/', 'Zdroj: Open-Meteo · CC BY 4.0')}
     <noscript><p>Predpoveď na tejto stránke potrebuje JavaScript.</p></noscript>
-  </div>`, '', 'weather-forecast')}
-  ${section('Aktuálne otvorené trate', `<div class="actions">${resorts.map((r) => external(r.map, r.name, 'button button-secondary')).join('')}</div>`, '', 'weather-trails')}`;
+  </div>`, '', 'weather-forecast')}`;
+
+const camerasPage = () => `${intro('Webkamery', 'Živé zábery zo stredísk Sella Nevea a Tarvisio.', snowPhoto)}
+  ${section('Vyber stredisko', `<div class="actions">${resorts.map((r) => local(`#kamera-${r.id}`, r.name, 'button button-secondary')).join('')}</div>`)}
+  ${section('Živé zábery', `<div class="columns">${resorts.map((r) => `<article class="embed-panel" id="kamera-${r.id}"><h3>${r.name}</h3><p class="feature">${r.cameraLabel}</p><iframe class="webcam-embed" title="Webkamera, ${r.name}, ${r.cameraLabel}" src="${escape(r.cameraEmbed)}" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe><div class="actions">${external(r.cameraPage, 'Otvoriť kameru', 'button button-secondary')}${external(r.camera, 'Ďalšie zábery na Bergfexe', 'text-link')}</div></article>`).join('')}</div>`)}`;
 
 const mealHints = [
   'Príchod. Na ubytku môže byť zeleninová polievka.', 'Pečené kura po prvom dni na svahu.', 'Tortily s kuracinou a zeleninou.', 'Trhané bravčové mäso.',
@@ -208,13 +208,13 @@ const map = () => `<header class="program-heading container"><div><h1>Mapa okoli
     </section>
   </div>`;
 
-const content = { home, info, stay, program, resorts: resortsPage, food, weather, packing: packingPage, account, map };
+const content = { home, info, stay, program, resorts: resortsPage, food, weather, cameras: camerasPage, packing: packingPage, account, map };
 
 function template(key) {
   const root = hrefFor(key, 'home');
-  const navIcons = { info: 'info', program: 'program', stay: 'stay', resorts: 'resorts', food: 'food', weather: 'weather', packing: 'packing', map: 'map' };
-  const navLabels = { info: 'Informácie', program: 'Program', stay: 'Ubytovanie', resorts: 'Strediská', food: 'Strava', weather: 'Počasie', packing: 'Balenie', map: 'Mapa' };
-  const nav = ['info', 'program', 'stay', 'resorts', 'food', 'weather', 'packing', 'map'].map((name) =>
+  const navIcons = { info: 'info', program: 'program', stay: 'stay', resorts: 'resorts', food: 'food', weather: 'weather', cameras: 'resorts', packing: 'packing', map: 'map' };
+  const navLabels = { info: 'Informácie', program: 'Program', stay: 'Ubytovanie', resorts: 'Strediská', food: 'Strava', weather: 'Počasie', cameras: 'Kamery', packing: 'Balenie', map: 'Mapa' };
+  const nav = ['info', 'program', 'stay', 'resorts', 'food', 'weather', 'cameras', 'packing', 'map'].map((name) =>
     `<a href="${hrefFor(key, name)}" aria-label="${navLabels[name]}"${key === name ? ' aria-current="page"' : ''}><span class="nav-icon nav-icon-${navIcons[name]}" aria-hidden="true"></span>${navLabels[name]}</a>`).join('');
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;
   return `<!doctype html>

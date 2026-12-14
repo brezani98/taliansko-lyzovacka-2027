@@ -1,5 +1,4 @@
 const measurement = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 1 });
-const calendar = new Intl.DateTimeFormat('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'Europe/Rome' });
 
 const conditions = new Map([
   [0, ['Jasno', 'sun', '☀️']], [1, ['Prevažne jasno', 'sun', '🌤️']], [2, ['Polooblačno', 'cloud', '⛅']], [3, ['Zamračené', 'cloud', '☁️']],
@@ -12,6 +11,7 @@ const conditions = new Map([
   [95, ['Búrka', 'storm', '⛈️']], [96, ['Búrka s krúpami', 'storm', '⛈️']], [99, ['Búrka s krúpami', 'storm', '⛈️']],
 ]);
 
+const calendar = new Intl.DateTimeFormat('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'Europe/Rome' });
 const dateLabel = (day) => calendar.format(new Date(`${day}T12:00:00Z`));
 const element = (tag, text, css = '') => {
   const node = document.createElement(tag);
@@ -22,30 +22,19 @@ const element = (tag, text, css = '') => {
 
 export async function weatherForecast(root) {
   const resorts = JSON.parse(root.dataset.points);
-  const locations = JSON.parse(root.dataset.locations);
-  const tripDays = JSON.parse(root.dataset.days);
-  const buttons = [...root.querySelectorAll('[data-forecast-period]')];
   const locationButtons = [...root.querySelectorAll('[data-weather-location]')];
   const target = root.querySelector('[data-forecast-days]');
   const status = root.querySelector('[data-forecast-status]');
-  const weatherSource = root.querySelector('[data-weather-source] a');
-  const cameraTarget = root.querySelector('[data-weather-camera]');
-  let selectedLocation = locations[0]?.id;
-  let requested = 'current';
-  let selectedByUser = false;
+  let selectedLocation = locationButtons[0]?.dataset.weatherLocation;
   let model = [];
   let failed = false;
 
   function render() {
-    buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.forecastPeriod === requested)));
     locationButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.weatherLocation === selectedLocation)));
     const availableDays = model[0]?.daily?.time ?? [];
-    const dates = requested === 'trip' ? tripDays : availableDays.slice(0, 8);
+    const dates = availableDays.slice(0, 8);
     target.replaceChildren();
-    if (!dates.length) {
-      status.textContent = failed ? 'Predpoveď sa nepodarilo načítať. Otvor Bergfex pre vybrané stredisko.' : 'Načítavam predpoveď…';
-    } else status.textContent = failed ? 'Predpoveď sa nepodarilo načítať. Otvor Bergfex pre vybrané stredisko.'
-        : requested === 'trip' && !tripDays.every((day) => availableDays.includes(day)) ? 'Predpoveď na termín pobytu pribudne, keď sa dni dostanú do dosahu modelu.' : '';
+    status.textContent = failed ? 'Predpoveď sa nepodarilo načítať.' : dates.length ? '' : 'Načítavam predpoveď…';
     for (const [resortIndex, point] of resorts.entries()) {
       if (point.locationId !== selectedLocation || !dates.length) continue;
       const daily = model[resortIndex]?.daily;
@@ -80,46 +69,8 @@ export async function weatherForecast(root) {
       resort.append(heading, list);
       target.append(resort);
     }
-    cameraTarget.replaceChildren();
-    const location = locations.find(({ id }) => id === selectedLocation);
-    weatherSource.parentElement.hidden = !location.weather;
-    if (location.weather) weatherSource.href = location.weather;
-    const cameraHeading = element('h3', `Webkamera · ${location.name}`);
-    cameraTarget.append(cameraHeading);
-    if (location.camera) {
-      const label = element('p', location.camera.label, 'feature');
-      const frame = element('iframe', '', 'webcam-embed');
-      frame.title = `Webkamera, ${location.name}, ${location.camera.label}`;
-      frame.src = location.camera.embed;
-      frame.loading = 'lazy';
-      frame.allow = 'autoplay; fullscreen';
-      frame.allowFullscreen = true;
-      const links = element('div', '', 'actions');
-      for (const [href, text] of [[location.camera.page, 'Otvoriť kameru'], [location.camera.bergfex, 'Ďalšie zábery na Bergfexe']]) {
-        const link = element('a', text, 'text-link');
-        link.href = href;
-        const mark = element('span', '↗', 'link-icon');
-        mark.setAttribute('aria-hidden', 'true');
-        link.prepend(mark);
-        links.append(link);
-      }
-      cameraTarget.append(label, frame, links);
-    } else {
-      cameraTarget.append(element('p', 'Pre Cave del Predil nie je potvrdená samostatná živá kamera. Najbližšie zábery sú zo stredísk.'));
-      const regionalCamera = element('a', 'Webkamery v regióne FVG', 'text-link');
-      regionalCamera.href = 'https://www.meteo.fvg.it/home.php/webcam.php';
-      const mark = element('span', '↗', 'link-icon');
-      mark.setAttribute('aria-hidden', 'true');
-      regionalCamera.prepend(mark);
-      cameraTarget.append(regionalCamera);
-    }
   }
 
-  for (const button of buttons) button.addEventListener('click', () => {
-    selectedByUser = true;
-    requested = button.dataset.forecastPeriod;
-    render();
-  });
   for (const button of locationButtons) button.addEventListener('click', () => {
     selectedLocation = button.dataset.weatherLocation;
     render();
@@ -128,7 +79,7 @@ export async function weatherForecast(root) {
     latitude: resorts.map(({ forecastPoint }) => forecastPoint[0]).join(','),
     longitude: resorts.map(({ forecastPoint }) => forecastPoint[1]).join(','),
     elevation: resorts.map(({ forecastPoint }) => forecastPoint[2]).join(','),
-    timezone: 'Europe/Rome', forecast_days: '16',
+    timezone: 'Europe/Rome', forecast_days: '8',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max',
   });
   try {
@@ -136,7 +87,6 @@ export async function weatherForecast(root) {
     if (!response.ok) throw new Error('Predpoveď je nedostupná.');
     model = await response.json();
     if (!Array.isArray(model) || !model.every(({ daily }) => Array.isArray(daily?.time))) throw new Error('Chybné údaje predpovede.');
-    if (!selectedByUser && model[0]?.daily?.time.some((day) => tripDays.includes(day))) requested = 'trip';
   } catch { failed = true; model = []; }
   render();
 }
