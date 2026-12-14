@@ -170,42 +170,53 @@ async function accountScreen(root) {
 }
 
 async function packingScreen(root) {
-  const checkboxes = [...root.querySelectorAll('input[type="checkbox"]')];
   const summary = $('[data-packing-summary]');
   const messageNode = $('[data-packing-message]', summary);
   const progress = $('progress', summary);
+  const checkboxes = () => [...root.querySelectorAll('input[type="checkbox"]')];
   function updateProgress() {
-    const count = checkboxes.filter((input) => input.checked).length;
+    const all = checkboxes();
+    const count = all.filter((input) => input.checked).length;
+    progress.max = all.length;
     progress.value = count;
-    $('[data-progress-label]', summary).textContent = `${count} / ${checkboxes.length} hotových`;
+    $('[data-progress-label]', summary).textContent = `${count} / ${all.length} hotových`;
   }
   if (!apiBase) { message(messageNode, offline, true); return; }
   if (!token) return;
   try {
     const { items } = await api('/packing');
-    for (const input of checkboxes) {
-      input.checked = items.includes(input.value);
-      input.disabled = false;
-      input.addEventListener('change', async () => {
-        const checked = input.checked;
-        input.setAttribute('aria-busy', 'true');
-        input.disabled = true;
-        updateProgress();
-        try {
-          await api(`/packing/${input.value}`, { method: 'PUT', body: { checked } });
-          if (!messageNode.hasAttribute('data-error')) message(messageNode, 'Zoznam je uložený.');
-        } catch (error) {
-          input.checked = !checked;
-          message(messageNode, error.message, true);
-          updateProgress();
-        } finally {
-          input.disabled = false;
-          input.removeAttribute('aria-busy');
-        }
-      });
+    const completed = new Set(items);
+    function initializeInputs() {
+      for (const input of checkboxes()) {
+        if (input.hasAttribute('aria-busy')) continue;
+        input.checked = completed.has(input.value);
+        input.disabled = false;
+      }
+      updateProgress();
     }
+    root.addEventListener('change', async ({ target: input }) => {
+      if (!input.matches('input[type="checkbox"]')) return;
+      const checked = input.checked;
+      input.setAttribute('aria-busy', 'true');
+      input.disabled = true;
+      updateProgress();
+      try {
+        await api(`/packing/${input.value}`, { method: 'PUT', body: { checked } });
+        if (checked) completed.add(input.value);
+        else completed.delete(input.value);
+        message(messageNode, 'Zoznam je uložený.');
+      } catch (error) {
+        input.checked = !checked;
+        message(messageNode, error.message, true);
+        updateProgress();
+      } finally {
+        input.disabled = false;
+        input.removeAttribute('aria-busy');
+      }
+    });
+    document.addEventListener('trip-content-change', ({ detail }) => { if (detail.kind === 'packing') initializeInputs(); });
     $('.progress-wrap', summary).hidden = false;
-    updateProgress();
+    initializeInputs();
     message(messageNode, 'Tvoj osobný zoznam.');
   } catch (error) {
     if (error.status === 401) saveToken('');
@@ -215,12 +226,19 @@ async function packingScreen(root) {
 
 function estimate(root) {
   const form = $('[data-estimate-form]', root);
+  const rates = JSON.parse(root.dataset.rates);
   const read = (field) => form.elements[field].valueAsNumber;
   function calculate() {
     const valid = [...form.elements].every((field) => field.validity.valid);
     const people = read('people');
-    const personal = read('passes') + read('insurance');
-    const total = read('stay') + read('transport') + read('food') + personal * people;
+    const days = Number(form.elements.days.value);
+    const prices = rates[form.elements.category.value];
+    const pass = form.elements.schedule.value === 'separate' ? prices[1] * days : prices[days];
+    const shared = read('stay') + read('transport') + read('food');
+    const other = shared / people + read('insurance');
+    const total = shared + (pass + read('insurance')) * people;
+    $('[data-pass-cost]', root).textContent = euros.format(pass);
+    $('[data-other-cost]', root).textContent = valid ? euros.format(other) : '–';
     $('[data-per-person]', root).textContent = valid ? euros.format(total / people) : '–';
     $('[data-group-total]', root).textContent = valid ? euros.format(total) : '–';
   }
@@ -232,31 +250,33 @@ function estimate(root) {
 function budgetScreen(root) {
   const status = $('[data-budget-message]', root);
   const reload = $('[data-budget-reload]', root);
+  const add = $('[data-budget-add]', root);
   const table = $('[data-budget-table]', root);
   const totals = $('[data-budget-totals]', root);
   const editor = $('[data-expense-editor]', root);
   const form = $('[data-expense-form]', root);
   const submit = $('[data-expense-submit]', root);
   const cancel = $('[data-expense-cancel]', root);
+  const feedback = $('[data-expense-message]', root);
   const signIn = $('[data-budget-sign-in]', root);
   let editing = null;
   let draftId = null;
 
-  function edit(expense) {
+  function edit(expense, show = true) {
     editing = expense;
     draftId = null;
     form.reset();
+    editor.hidden = !show;
+    message(feedback, 'Položky vidí každý návštevník. Pri platcovi stačí prezývka.');
     if (expense) {
       form.elements.label.value = expense.label;
       form.elements.amount.value = (expense.cents / 100).toFixed(2);
       form.elements.payer.value = expense.payer;
       form.elements.state.value = expense.state;
       form.elements.participants.value = expense.participants.join(', ');
-      form.elements.label.focus();
     }
-    $('[data-editor-title]', root).textContent = expense ? 'Upraviť položku' : 'Pridať položku';
-    submit.textContent = expense ? 'Uložiť zmeny' : 'Pridať položku';
-    cancel.hidden = !expense;
+    $('[data-editor-title]', root).textContent = expense ? 'Upraviť výdavok' : 'Pridať výdavok';
+    if (show) form.elements.label.focus();
   }
 
   function render(expenses) {
@@ -321,7 +341,8 @@ function budgetScreen(root) {
         data = await api('/expenses');
       }
       render(data.expenses);
-      editor.hidden = !token;
+      add.hidden = !token;
+      if (!token) editor.hidden = true;
       signIn.hidden = Boolean(token);
       message(status, success || (data.expenses.length ? '' : 'V rozpočte zatiaľ nie sú žiadne položky.'));
     } catch (error) { message(status, error.message, true); }
@@ -331,13 +352,14 @@ function budgetScreen(root) {
   if (!apiBase) { message(status, offline, true); return; }
   reload.hidden = false;
   reload.addEventListener('click', () => refresh());
-  cancel.addEventListener('click', () => { edit(null); form.elements.label.focus(); });
+  add.addEventListener('click', () => edit(null));
+  cancel.addEventListener('click', () => { edit(null, false); add.focus(); });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submit.disabled) return;
     submit.disabled = true;
     cancel.disabled = true;
-    message(status, 'Ukladám položku…');
+    message(feedback, 'Ukladám položku…');
     const fields = new FormData(form);
     const body = {
       label: fields.get('label'), cents: Math.round(form.elements.amount.valueAsNumber * 100),
@@ -346,14 +368,14 @@ function budgetScreen(root) {
     };
     const expenseId = editing?.id;
     try {
-      if (expenseId) await api(`/expenses/${expenseId}`, { method: 'PUT', body });
+      if (expenseId) await api(`/expenses/${expenseId}`, { method: 'PUT', body: { ...body, revision: editing.revision } });
       else {
         draftId ??= crypto.randomUUID();
         await api('/expenses', { method: 'POST', body: { ...body, id: draftId } });
       }
-      edit(null);
+      edit(null, false);
       await refresh('Položka je uložená.');
-    } catch (error) { message(status, error.message, true); }
+    } catch (error) { message(feedback, error.message, true); }
     finally { submit.disabled = false; cancel.disabled = false; }
   });
   refresh();
@@ -365,6 +387,7 @@ if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('[data-budget]')) budgetScreen($('[data-budget]'));
+if (apiBase && $('[data-shared-scope]')) import('./shared-content.mjs').then(({ sharedContent }) => sharedContent({ api, token, message }));
 if ($('[data-forecast]')) import('./weather.mjs').then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));
 if ($('[data-meals]') || $('[data-gear]')) import('./group-plan.mjs').then(({ meals, gear }) => {
   const options = { api, token, hasBackend: Boolean(apiBase), message };

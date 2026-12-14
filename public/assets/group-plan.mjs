@@ -69,13 +69,14 @@ export function meals(root, { api, token, hasBackend, message }) {
     if (error && status.textContent === updateStatus) message(status, updateStatus, true);
   });
   refresh();
+  document.addEventListener('trip-content-change', ({ detail }) => { if (!updating && detail.kind === 'meal') refresh(); });
   window.addEventListener('focus', () => { if (!updating) refresh(); });
 }
 
 export function gear(root, { api, token, hasBackend, message }) {
   const status = $('[data-gear-status]', root);
   const signIn = $('[data-gear-login]', root);
-  const rows = [...root.querySelectorAll('[data-gear-item]')];
+  const rows = () => [...root.querySelectorAll('[data-gear-item]')];
   let revision = 0;
   let updating = false;
 
@@ -85,10 +86,10 @@ export function gear(root, { api, token, hasBackend, message }) {
       const { data, signedIn } = await loadGroup(api, '/gear', token);
       if (requested !== revision) return;
       const taken = new Map(data.items.map((row) => [row.item, row]));
-      for (const row of rows) {
+      for (const row of rows()) {
         const item = taken.get(row.dataset.gearItem);
-        const button = $('button', row);
-        $('span', row).textContent = item ? item.name : 'Voľné';
+        const button = $('[data-gear-action]', row);
+        $('[data-gear-person]', row).textContent = item ? item.name : 'Voľné';
         button.textContent = item?.mine ? 'Uvoľniť' : 'Prinesiem';
         button.setAttribute('aria-label', `${button.textContent} ${$('strong', row).textContent}`);
         button.dataset.take = String(!item);
@@ -101,10 +102,13 @@ export function gear(root, { api, token, hasBackend, message }) {
   }
 
   if (!hasBackend) { message(status, 'Prihlasovanie k veciam začne po pripojení spoločného úložiska.'); return; }
-  for (const row of rows) $('button', row).addEventListener('click', async (event) => {
+  root.addEventListener('click', async (event) => {
+    const action = event.target.closest('[data-gear-action]');
+    if (!action || updating) return;
+    const row = action.closest('[data-gear-item]');
     updating = true;
-    const take = event.currentTarget.dataset.take === 'true';
-    rows.forEach((item) => { $('button', item).disabled = true; });
+    const take = action.dataset.take === 'true';
+    rows().forEach((item) => { $('[data-gear-action]', item).disabled = true; });
     let updateStatus = take ? 'Vec je priradená k tvojmu menu.' : 'Vec je opäť voľná.';
     let error = false;
     try { await api('/gear', { method: 'PUT', body: { item: row.dataset.gearItem, take } }); }
@@ -114,5 +118,6 @@ export function gear(root, { api, token, hasBackend, message }) {
     if (error && status.textContent === updateStatus) message(status, updateStatus, true);
   });
   refresh();
+  document.addEventListener('trip-content-change', ({ detail }) => { if (!updating && detail.kind === 'gear') refresh(); });
   window.addEventListener('focus', () => { if (!updating) refresh(); });
 }

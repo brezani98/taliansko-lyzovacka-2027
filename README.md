@@ -8,6 +8,8 @@ Stačí Node.js 24. Príkaz `node src/build.mjs` vytvorí statické stránky v `
 
 Termín, čas odchodu, ubytovanie, program a zoznam na balenie sa upravujú v `src/trip.mjs`. Kým nemáme potvrdený čas, počítadlo končí na začiatku 5. februára v časovom pásme Bratislavy. Po potvrdení odchodu zmeň `departure` na dátum a čas s časovým posunom a nastav `departureConfirmed` na `true`.
 
+Bod dojazdu je [Julian Alps Apartment](https://maps.app.goo.gl/bes7eHENCKLuN2hP6). Google Maps a Apple Mapy otvárajú trasu zo zvoleného mesta a Waze naviguje z aktuálnej polohy na tie isté súradnice. Kalkulačka používa februárové tarify PromoTurismoFVG pre [jednodňové](https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/giornalieri-non-residenti) a [viacdňové skipasy](https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/plurigiornalieri).
+
 Úvodná fotografia je ilustračná panoráma zasnežených Julských Álp vytvorená pomocou ImageGen. Ak ju nahradí vlastná fotka, odporúčaný pomer je 3:2 a rozlíšenie aspoň 1536 × 1024 px. Fotografia je v `public/assets/julske-alpy.jpg`. Formát WebP na podstránkach drží nízku veľkosť súborov. Pre vizuál balenia je k dispozícii aj PNG. Obrázky vznikli v ImageGen zo zadaní na výstroj pripravenú pri okne, skupinovú večeru s cestovinami, účtenky s kalkulačkou a rannú upravenú zjazdovku. Písma Funnel Display a Funnel Sans sú pribalené s licenciami OFL.
 
 ## Zdroje máp a počasia
@@ -29,6 +31,6 @@ Konto, zoznam balenia, spoločný rozpočet, hlasovanie o jedle a živé polohy 
 3. Použi `wrangler d1 migrations apply DB --remote` a `wrangler deploy`. Cez `wrangler secret put` nastav náhodné tajomstvá `SIGNUP_SALT` a `PASSWORD_PEPPER` a neverejný `TRIP_MAP_CODE`, ktorý dostane skupina. Hodnoty patria iba na server. Zachovaj rovnaký `PASSWORD_PEPPER`, aby existujúce heslá fungovali aj po nasadení novej verzie.
 4. V nastaveniach repozitára **Secrets and variables → Actions → Variables** ulož verejnú HTTPS URL Workera ako `TRIP_API_URL`. Znova spusti **GitHub Pages** a over `/api/health` na Worker URL.
 
-Konto používa meno a heslo bez e-mailu. Zoznam balenia je súkromný. Spoločné výdavky a agregované výsledky hlasovania vidia návštevníci webu. Výdavky pridáva prihlásený účastník a upravuje ich konto, ktoré ich vytvorilo. Pri platcoch a účastníkoch rozdelenia stačia prezývky. Vypočítané prevody vychádzajú zo zaplatených položiek s uvedenými účastníkmi.
+Konto používa meno a heslo bez e-mailu. Po prihlásení tlačidlo **Upraviť plán** sprístupní editovateľné texty a pridávanie položiek priamo v sekciách. Nové veci na balenie sa dajú odškrtnúť, nové jedlá sa zobrazia vo voľbách hlasovania a pri nových spoločných veciach sa dá zapísať, kto ich prinesie. Obsah a agregované výsledky hlasovania vidia aj návštevníci bez konta. Každý prihlásený môže pridávať a upravovať aj spoločné výdavky. Záznam sa ukladá proti aktuálnej verzii, aby sa paralelnými úpravami navzájom neprepisovali zmeny. Osobné odškrtnutie balenia ostáva súkromné. Pri platcoch a účastníkoch rozdelenia stačia prezývky.
 
 Prístup k živej polohe vyžaduje konto a kód skupiny. Zdieľanie sa zapína tlačidlom a povolením v prehliadači. Server drží len poslednú polohu. Po zatvorení, skrytí stránky alebo zastavení sa poloha odstráni alebo z mapy zmizne do minúty od poslednej aktualizácie. Expirované polohy pravidelne odstraňuje naplánovaná úloha Workera.

@@ -1,9 +1,11 @@
 import { packing, days, mealOptions, sharedGear } from '../src/trip.mjs';
+import { additionsLimit, sharedScopes } from '../src/shared-scopes.mjs';
 import { makePassword, verifyPassword } from './passwords.mjs';
 
 const items = new Set(packing.flatMap(([, group]) => group.map(([item]) => item)));
 const tokenPattern = /^[a-f0-9]{64}$/;
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const baseItemPattern = /^base-[a-z0-9-]{1,60}$/;
 const now = () => Math.floor(Date.now() / 1000);
 const mealDays = new Set(days.map(([day]) => day));
 const gearItems = new Set(sharedGear.map(([item]) => item));
@@ -159,10 +161,11 @@ async function saveExpense(request, db, account, id) {
   if (state !== 'planned' && state !== 'paid') throw new RequestError(400, 'Zvoľ platný stav položky.');
 
   if (id) {
-    const result = await db.prepare('UPDATE expenses SET label = ?, cents = ?, payer = ?, state = ?, participants = ? WHERE id = ? AND account_id = ?')
-      .bind(label, cents, payer, state, participants, id, account.id).run();
-    if (!result.meta.changes) throw new RequestError(404, 'Položku môže upraviť konto, ktoré ju vytvorilo.');
-    return { id };
+    if (!Number.isInteger(data.revision) || data.revision < 0) throw new RequestError(400, 'Obnov rozpočet a otvor položku znova.');
+    const result = await db.prepare(`UPDATE expenses SET label = ?, cents = ?, payer = ?, state = ?, participants = ?, revision = revision + 1
+      WHERE id = ? AND revision = ?`).bind(label, cents, payer, state, participants, id, data.revision).run();
+    if (!result.meta.changes) throw new RequestError(409, 'Položku medzitým niekto zmenil. Obnov rozpočet a skontroluj aktuálnu verziu.');
+    return { id, revision: data.revision + 1 };
   }
 
   if (!idPattern.test(data.id ?? '')) throw new RequestError(400, 'Položka má neplatný identifikátor.');
@@ -175,6 +178,48 @@ async function saveExpense(request, db, account, id) {
     if (existing?.account_id !== account.id) throw new RequestError(409, 'Položku sa nepodarilo pridať. Dosiahol sa limit alebo položka už existuje.');
   }
   return { id: data.id };
+}
+
+async function sharedContent(request, db) {
+  if (request.method === 'GET') {
+    const scopes = new URL(request.url).searchParams.get('scopes')?.split(',') ?? [];
+    const selected = [...new Set(scopes)].filter((scope) => sharedScopes.has(scope)).slice(0, 12);
+    if (!selected.length) return { entries: [] };
+    const placeholders = selected.map(() => '?').join(',');
+    const { results } = await db.prepare(`SELECT scope, shared_content.id, title, details, revision, name AS editor
+      FROM shared_content JOIN accounts ON updated_by = accounts.id WHERE scope IN (${placeholders}) ORDER BY created_at, shared_content.id`)
+      .bind(...selected).all();
+    return { entries: results };
+  }
+  const account = await identify(request, db);
+  const { scope, id, revision, title: rawTitle, details: rawDetails } = await body(request);
+  if (!sharedScopes.has(scope) || !(idPattern.test(id ?? '') || baseItemPattern.test(id ?? '')) || !Number.isInteger(revision) || revision < 0) {
+    throw new RequestError(400, 'Položka alebo jej verzia je neplatná.');
+  }
+  const title = requiredText(rawTitle, 1, 160, 'Názov musí mať 1 až 160 znakov.');
+  const details = typeof rawDetails === 'string' ? rawDetails.trim() : '';
+  if (details.length > 1200) throw new RequestError(400, 'Text môže mať najviac 1200 znakov.');
+  const saved = revision === 0
+    ? await db.prepare(`INSERT INTO shared_content (scope, id, title, details, updated_by, created_at)
+        SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM shared_content WHERE scope = ?) < ?
+        ON CONFLICT DO NOTHING`).bind(scope, id, title, details, account.id, now(), scope, additionsLimit).run()
+    : await db.prepare(`UPDATE shared_content SET title = ?, details = ?, updated_by = ?, revision = revision + 1
+        WHERE scope = ? AND id = ? AND revision = ?`).bind(title, details, account.id, scope, id, revision).run();
+  if (!saved.meta.changes) {
+    const existing = await db.prepare('SELECT revision, title, details, updated_by FROM shared_content WHERE scope = ? AND id = ?').bind(scope, id).first();
+    if (revision === 0 && existing?.revision === 1 && existing.title === title && existing.details === details && existing.updated_by === account.id) {
+      return { scope, id, title, details, revision: 1, editor: account.name };
+    }
+    throw new RequestError(409, existing ? 'Túto položku medzitým niekto upravil. Obnov stránku a skontroluj aktuálnu verziu.' : 'Sekcia je plná. Existujúce položky sa ešte dajú upraviť.');
+  }
+  return { scope, id, title, details, revision: revision + 1, editor: account.name };
+}
+
+async function containsAddition(db, id, type, scope = '') {
+  if (!idPattern.test(id ?? '')) return false;
+  const scopes = scope ? [scope] : [...sharedScopes].filter(([, value]) => value === type).map(([name]) => name);
+  const placeholders = scopes.map(() => '?').join(',');
+  return Boolean(await db.prepare(`SELECT id FROM shared_content WHERE id = ? AND scope IN (${placeholders})`).bind(id, ...scopes).first());
 }
 
 async function mapLocation(request, env) {
@@ -223,8 +268,10 @@ async function mealPlan(request, db) {
     return { totals, mine };
   }
   const { day, meal, choice } = await body(request);
-  if (!mealDays.has(day) || !Object.hasOwn(mealOptions, meal)
-    || (choice !== '' && !mealOptions[meal].some(([id]) => id === choice))) throw new RequestError(400, 'Vyber platný deň a jedlo.');
+  if (!mealDays.has(day) || !Object.hasOwn(mealOptions, meal)) throw new RequestError(400, 'Vyber platný deň a jedlo.');
+  if (choice !== '' && !mealOptions[meal].some(([id]) => id === choice) && !await containsAddition(db, choice, 'meal', `food-${meal}`)) {
+    throw new RequestError(400, 'Táto voľba v jedálnom pláne neexistuje.');
+  }
   if (choice) {
     await db.prepare(`INSERT INTO meal_votes (account_id, day, meal, choice) VALUES (?, ?, ?, ?)
       ON CONFLICT (account_id, day, meal) DO UPDATE SET choice = excluded.choice`).bind(account.id, day, meal, choice).run();
@@ -242,7 +289,7 @@ async function gearPlan(request, db) {
     return { items: results };
   }
   const { item, take } = await body(request);
-  if (!gearItems.has(item) || typeof take !== 'boolean') throw new RequestError(400, 'Vyber platnú vec zo zoznamu.');
+  if (typeof take !== 'boolean' || (!gearItems.has(item) && !await containsAddition(db, item, 'gear'))) throw new RequestError(400, 'Vyber platnú vec zo zoznamu.');
   if (!take) {
     await db.prepare('DELETE FROM shared_gear WHERE item = ? AND account_id = ?').bind(item, account.id).run();
     return { taken: false };
@@ -283,6 +330,7 @@ async function handle(request, env) {
     if (pathname === '/api/locations' && ['GET', 'POST', 'PUT', 'DELETE'].includes(request.method)) return send(request, await mapLocation(request, env));
     if (pathname === '/api/meals' && ['GET', 'PUT'].includes(request.method)) return send(request, await mealPlan(request, db));
     if (pathname === '/api/gear' && ['GET', 'PUT'].includes(request.method)) return send(request, await gearPlan(request, db));
+    if (pathname === '/api/content' && ['GET', 'PUT'].includes(request.method)) return send(request, await sharedContent(request, db));
     if (route === 'GET /api/packing') {
       const account = await identify(request, db);
       const { results } = await db.prepare('SELECT item FROM packing WHERE account_id = ?').bind(account.id).all();
@@ -291,7 +339,7 @@ async function handle(request, env) {
     if (request.method === 'PUT' && pathname.startsWith('/api/packing/')) {
       const account = await identify(request, db);
       const item = pathname.slice('/api/packing/'.length);
-      if (!items.has(item)) throw new RequestError(404, 'Táto položka v zozname neexistuje.');
+      if (!items.has(item) && !await containsAddition(db, item, 'packing')) throw new RequestError(404, 'Táto položka v zozname neexistuje.');
       const { checked } = await body(request);
       if (typeof checked !== 'boolean') throw new RequestError(400, 'Vyber platný stav položky.');
       if (checked) await db.prepare('INSERT OR IGNORE INTO packing (account_id, item) VALUES (?, ?)').bind(account.id, item).run();
@@ -300,8 +348,8 @@ async function handle(request, env) {
     }
     if (route === 'GET /api/expenses') {
       const account = await identify(request, db, false);
-      const { results } = await db.prepare(`SELECT id, label, cents, payer, state, participants, CAST(account_id = ? AS INTEGER) AS editable
-        FROM expenses ORDER BY created_at DESC, id DESC`).bind(account?.id ?? '').all();
+      const { results } = await db.prepare(`SELECT id, label, cents, payer, state, participants, revision, CAST(? AS INTEGER) AS editable
+        FROM expenses ORDER BY created_at DESC, id DESC`).bind(account ? 1 : 0).all();
       return send(request, { expenses: results.map((expense) => ({ ...expense, participants: JSON.parse(expense.participants) })) });
     }
     if (route === 'POST /api/expenses') return send(request, await saveExpense(request, db, await identify(request, db)), 201);

@@ -3,7 +3,12 @@ export const trip = {
   departure: '2027-02-05T00:00:00+01:00',
   departureConfirmed: false,
   village: 'Cave del Predil',
-  address: '',
+  stay: {
+    name: 'Julian Alps Apartment',
+    latitude: 46.4439468,
+    longitude: 13.5729148,
+    map: 'https://maps.app.goo.gl/bes7eHENCKLuN2hP6',
+  },
   checkIn: '',
   checkOut: '',
   parking: '',
@@ -17,10 +22,18 @@ export const sources = {
   insurance: 'https://www.turismofvg.it/en/mountain365/rates/winter-skipass-conventions/ski-insurance?LangSetCMS=en',
   calendar: 'https://www.turismofvg.it/en/mountain365/rates/winter-skipass/26-27-winter-calendar?LangSetCMS=en',
   skipass: 'https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/plurigiornalieri',
+  dayPass: 'https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/giornalieri-non-residenti',
   lake: 'https://www.turismofvg.it/en/mountain365/predil-lake',
   fusine: 'https://www.turismofvg.it/en/mountain365/fusine-lakes?LangSetCMS=en',
   lussari: 'https://www.turismofvg.it/en/mountain365/mount-lussari?LangSetCMS=en',
   mine: 'https://www.museitarvisio.it/',
+};
+
+export const skiRates = {
+  adult: [0, 55, 83, 120.5, 155.5, 187.5, 217, 244],
+  senior: [0, 48.5, 73, 106, 136.5, 165, 191, 214.5],
+  reduced: [0, 18, 22, 33, 44, 55, 66, 77],
+  baby: [0, 0, 0, 0, 0, 0, 0, 0],
 };
 
 export const resorts = [

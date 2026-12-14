@@ -1,7 +1,6 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const roomKey = 'taliansko-map-room';
 const accountKey = 'taliansko-2027-account';
-const village = [46.44235, 13.57031];
 
 function nameLabel(name) {
   const label = document.createElement('span');
@@ -24,6 +23,7 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   const toggle = $('[data-location-toggle]', root);
   const people = $('[data-positions]', root);
   const resorts = JSON.parse(root.dataset.resorts);
+  const stay = root.dataset.stay.split(',').map(Number);
   const L = window.L;
   if (!L) {
     mapStatus.hidden = false;
@@ -76,9 +76,9 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   } else showPistes();
   monitorTiles();
 
-  const bounds = L.latLngBounds([village, ...resorts.map(({ coordinates }) => coordinates)]);
+  const bounds = L.latLngBounds([stay, ...resorts.map(({ coordinates }) => coordinates)]);
   map.fitBounds(bounds, { padding: [36, 34] });
-  for (const { id, name, coordinates } of [...resorts, { name: 'Cave del Predil', coordinates: village }]) {
+  for (const { id, name, coordinates } of [...resorts, { name: root.dataset.stayName, coordinates: stay }]) {
     L.circleMarker(coordinates, { radius: 6, className: 'resort-dot', color: getComputedStyle(root).getPropertyValue('--color-ink').trim() })
       .bindTooltip(nameLabel(name), { direction: 'top', offset: [0, -6] }).addTo(map);
     if (id) $(`[data-view="${id}"]`, root).addEventListener('click', () => map.setView(coordinates, 14));
