@@ -50,10 +50,10 @@ export async function weatherForecast(root) {
       if (point.locationId !== selectedLocation || !dates.length) continue;
       const daily = model[resortIndex]?.daily;
       const resort = element('section', '', 'forecast-resort');
-      const heading = element('h3', `${point.station} · ${point.forecastPoint[2]} m`);
+      const heading = element('h3', `${point.name} · ${point.forecastPoint[2]} m`);
       const list = element('ol', '', 'forecast-strip');
       list.tabIndex = 0;
-      list.setAttribute('aria-label', `Predpoveď po dňoch, ${point.station}`);
+      list.setAttribute('aria-label', `Predpoveď po dňoch, ${point.name}`);
       for (const date of dates) {
         const index = daily?.time.indexOf(date) ?? -1;
         const item = element('li', '', 'forecast-day');
