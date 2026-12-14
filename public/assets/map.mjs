@@ -36,7 +36,7 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   const osmCopyright = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: osmCopyright });
   let baseMap = mapyKey
-    ? L.tileLayer(`https://api.mapy.com/v1/maptiles/winter/256/{z}/{x}/{y}?apikey=${encodeURIComponent(mapyKey)}`, {
+    ? L.tileLayer(`https://api.mapy.com/v1/maptiles/basic/256/{z}/{x}/{y}?apikey=${encodeURIComponent(mapyKey)}`, {
       attribution: '<a href="https://mapy.com/"><img alt="Mapy.com" src="https://api.mapy.com/img/api/logo.svg"></a> <a href="https://api.mapy.com/copyright">© Seznam.cz a.s. a další</a>',
     }) : osm();
   let tilesLoaded = false;

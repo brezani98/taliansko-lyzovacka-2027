@@ -72,34 +72,29 @@ async function dashboardScreen(root) {
   const render = async () => {
     const data = await api('/discussions');
     list.replaceChildren();
-    for (const thread of data.threads) {
-      const card = document.createElement('article'); card.className = 'panel discussion-thread';
-      const heading = document.createElement('h3'); heading.textContent = thread.subject;
-      const meta = document.createElement('small'); meta.textContent = `${thread.author} · ${thread.replies} komentárov`;
-      const replies = document.createElement('div'); replies.className = 'discussion-replies';
-      for (const post of data.posts.filter((item) => item.thread_id === thread.id)) {
-        const reply = document.createElement('p'); reply.textContent = `${post.author}: ${post.message}`; replies.append(reply);
-      }
-      card.append(heading, meta, replies);
-      if (token) {
-        const replyForm = document.createElement('form'); replyForm.className = 'discussion-reply';
-        const field = document.createElement('textarea'); field.name = 'message'; field.maxLength = 1200; field.rows = 2; field.required = true; field.placeholder = 'Pridaj komentár';
-        const button = document.createElement('button'); button.className = 'button button-secondary'; button.textContent = 'Odpovedať';
-        replyForm.append(field, button); replyForm.addEventListener('submit', async (event) => { event.preventDefault(); await api('/discussions', { method: 'POST', body: { threadId: thread.id, message: field.value } }); await render(); }); card.append(replyForm);
-      }
-      list.append(card);
+    const posts = [...data.posts].sort((a, b) => a.created_at - b.created_at);
+    for (const post of posts) {
+      const card = document.createElement('article'); card.className = 'chat-message';
+      const meta = document.createElement('small');
+      const timestamp = new Date(Number(post.created_at) * 1000);
+      meta.textContent = `${post.author} · ${Number.isNaN(timestamp.getTime()) ? '' : timestamp.toLocaleString('sk-SK', { dateStyle: 'short', timeStyle: 'short' })}`;
+      const text = document.createElement('p'); text.textContent = post.message;
+      card.append(meta, text); list.append(card);
     }
-    message(status, data.threads.length ? 'Otvorené témy skupiny.' : 'Zatiaľ tu nie sú témy.');
+    if (!posts.length) {
+      const empty = document.createElement('p'); empty.className = 'conversation-empty'; empty.textContent = 'Zatiaľ tu nie sú správy. Začni konverzáciu.'; list.append(empty);
+    }
+    message(status, posts.length ? `${posts.length} ${posts.length === 1 ? 'správa' : posts.length < 5 ? 'správy' : 'správ'}` : 'Konverzácia je pripravená.');
   };
   form.addEventListener('submit', async (event) => {
     event.preventDefault(); const values = new FormData(form);
-    try { await api('/discussions', { method: 'POST', body: { subject: values.get('subject'), message: values.get('message') } }); form.reset(); await render(); }
+    try { await api('/discussions', { method: 'POST', body: { subject: 'Správa', message: values.get('message') } }); form.reset(); await render(); }
     catch (error) { message(status, error.message, true); }
   });
   try { await render(); } catch (error) { message(status, error.message, true); }
 }
 
-const linkIcons = new Map([['/informacie/', '↗'], ['/program/', '▤'], ['/strava/', '◉'], ['/rozpocet/', '€'], ['/dashboard/', '☰'], ['/mapa/', '⌖'], ['/strediska/', '❄'], ['/pocasie/', '☁'], ['/balenie/', '✓'], ['/ubytovanie/', '⌂'], ['/konto/', '●']]);
+const linkIcons = new Map([['/informacie/', '↗'], ['/program/', '▤'], ['/strava/', '◉'], ['/dashboard/', '☰'], ['/mapa/', '⌖'], ['/strediska/', '❄'], ['/pocasie/', '☁'], ['/balenie/', '✓'], ['/ubytovanie/', '⌂'], ['/konto/', '●']]);
 for (const link of document.querySelectorAll('a')) {
   if (link.querySelector('[aria-hidden="true"]')) continue;
   const path = new URL(link.href, location.href).pathname;
