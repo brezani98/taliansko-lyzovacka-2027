@@ -1,5 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
+const assetVersion = '20261214-3';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -424,7 +425,7 @@ if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('[data-budget]')) budgetScreen($('[data-budget]'));
 if (apiBase && $('[data-shared-scope]')) import('./shared-content.mjs').then(({ sharedContent }) => sharedContent({ api, token, message }));
-if ($('[data-forecast]')) import('./weather.mjs').then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));
+if ($('[data-forecast]')) import(`./weather.mjs?v=${assetVersion}`).then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));
 if ($('[data-meals]') || $('[data-gear]')) import('./group-plan.mjs').then(({ meals, gear }) => {
   const options = { api, token, hasBackend: Boolean(apiBase), message };
   if ($('[data-meals]')) meals($('[data-meals]'), options);
