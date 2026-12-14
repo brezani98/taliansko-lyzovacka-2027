@@ -1,0 +1,14 @@
+name = "taliansko-lyzovacka-2027"
+main = "server/api.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+FRONTEND_ORIGIN = "https://brezani98.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "taliansko-lyzovacka-2027"
+database_id = "DOPLN_ID_DATABAZY"
+migrations_dir = "server/migrations"

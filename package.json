@@ -1,0 +1,10 @@
+{
+  "name": "taliansko-lyzovacka-2027",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "dev": "node src/build.mjs && node server/local.mjs"
+  }
+}

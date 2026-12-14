@@ -1,0 +1,33 @@
+[
+ {
+  "sections": [
+   "Odpočet",
+   "Pred odchodom",
+   "Prvé dni v Alpách",
+   "Na svah"
+  ],
+  "theme": "refract",
+  "imagery": "winter photograph",
+  "fingerprint": "50643c",
+  "hero": "Ledge",
+  "prompt": "Slovenský plán lyžovačky v talianskych Julských Alpách",
+  "axes": [
+   "light",
+   "grotesk-sans",
+   "cool"
+  ],
+  "waived": [
+   "77"
+  ],
+  "nav": "compact bar",
+  "footer": "colophon block",
+  "signature": "ice light around the departure clock",
+  "shape": "Bento Grid",
+  "entry": "index",
+  "photos": [
+   "public/assets/julske-alpy.jpg"
+  ],
+  "date": "2026-12-14",
+  "mode": "build"
+ }
+]

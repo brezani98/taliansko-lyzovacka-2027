@@ -1,0 +1,8 @@
+/dist/
+/.hallmark/shots/
+/.local/
+/.wrangler/
+/wrangler.toml
+/node_modules/
+/.dev.vars*
+/.env*
