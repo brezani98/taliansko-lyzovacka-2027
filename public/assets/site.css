@@ -297,6 +297,8 @@ td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .mobile-nav { position: relative; display: block; }
   .mobile-nav summary { display: grid; place-items: center; min-height: 44px; padding: 0 var(--space-sm); border-radius: var(--radius-pill); cursor: pointer; color: var(--color-accent-hi); list-style: none; }
   .mobile-nav summary::-webkit-details-marker { display: none; }
+  .mobile-nav summary { width: 46px; padding: 0; font-size: 0; }
+  .mobile-nav summary span { font-size: 1.3rem; }
   .mobile-nav[open] summary { background: var(--color-accent-soft); }
   .mobile-nav nav { position: absolute; z-index: var(--z-dropdown); inset: auto 0 auto auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(270px, 76vw); padding: var(--space-xs); gap: var(--space-2xs); background: var(--color-well); border: 1px solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
   .mobile-nav nav a { display: flex; align-items: center; min-height: 44px; padding: var(--space-xs) var(--space-sm); }
@@ -326,6 +328,31 @@ td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
   tbody td:empty { display: none; }
   tbody td .plain-button { grid-column: 2; justify-self: start; padding-inline: 0; }
 }
+
+/* Frosted glass surfaces inspired by iOS Liquid Glass. */
+.site-header { position: sticky; top: 10px; z-index: 20; }
+.navigation, .panel, .countdown, .mobile-nav nav, .shared-toolbar, .forecast-day, .resort-preview, .resort-detail, .meal-day, .estimate-total, .map-panel, .group-panel, .discussion-thread {
+  background-color: color-mix(in srgb, var(--color-well) 76%, transparent);
+  border: 1px solid color-mix(in srgb, white 58%, var(--color-rule));
+  box-shadow: 0 10px 32px rgb(34 51 60 / 9%), inset 0 1px 0 rgb(255 255 255 / 82%);
+  backdrop-filter: blur(20px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+}
+.navigation { border-radius: 28px; }
+.panel, .discussion-thread { border-radius: 24px; }
+.button, .plain-button, .mobile-nav summary { border-radius: 999px; }
+.content-section { scroll-margin-top: 90px; }
+.link-icon { display: inline-grid; place-items: center; flex: 0 0 1.15em; width: 1.15em; margin-inline-end: .38em; font-weight: 700; text-decoration: none; }
+.icon-link { display: inline-flex; align-items: center; gap: .3em; }
+.schedule time::before { content: '◷'; display: inline-block; margin-inline-end: .45em; color: var(--color-accent-hi); }
+.mobile-nav summary span { font-size: 1.2rem; }
+.discussion-list { display: grid; gap: var(--gap-columns); margin-top: var(--space-md); }
+.discussion-thread { gap: var(--space-xs); width: 100%; }
+.discussion-thread small { color: var(--color-muted); }
+.discussion-replies { display: grid; gap: var(--space-xs); width: 100%; margin-top: var(--space-sm); }
+.discussion-replies p { padding: var(--space-sm); border-radius: 16px; background: color-mix(in srgb, white 55%, transparent); }
+.discussion-reply { grid-template-columns: minmax(0, 1fr) auto; align-items: end; margin-top: var(--space-xs); }
+.discussion-new { max-width: 760px; margin-top: var(--space-md); }
 @media (max-width: 29rem) {
   .facts div { grid-template-columns: minmax(0, 1fr); }
   .schedule li { grid-template-columns: 63px minmax(0, 1fr); gap: var(--space-sm); }

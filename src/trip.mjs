@@ -23,6 +23,7 @@ export const sources = {
   calendar: 'https://www.turismofvg.it/en/mountain365/rates/winter-skipass/26-27-winter-calendar?LangSetCMS=en',
   skipass: 'https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/plurigiornalieri',
   dayPass: 'https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/giornalieri-non-residenti',
+  fourHourPass: 'https://www.turismofvg.it/en/mountain365/rates/winter-skipass/non-residents-daily-skipass?LangSetCMS=en',
   lake: 'https://www.turismofvg.it/en/mountain365/predil-lake',
   fusine: 'https://www.turismofvg.it/en/mountain365/fusine-lakes?LangSetCMS=en',
   lussari: 'https://www.turismofvg.it/en/mountain365/mount-lussari?LangSetCMS=en',
@@ -30,6 +31,7 @@ export const sources = {
 };
 
 export const skiRates = {
+  fourHourAdult: 44,
   adult: [0, 55, 83, 120.5, 155.5, 187.5, 217, 244],
   senior: [0, 48.5, 73, 106, 136.5, 165, 191, 214.5],
   reduced: [0, 18, 22, 33, 44, 55, 66, 77],

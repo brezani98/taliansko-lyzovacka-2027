@@ -31,10 +31,11 @@ function navigationLinks(origin) {
 const pages = {
   home: ['', 'Úvod'], info: ['informacie', 'Informácie'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
   resorts: ['strediska', 'Strediská'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
-  budget: ['rozpocet', 'Rozpočet'], packing: ['balenie', 'Balenie'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
+  budget: ['rozpocet', 'Rozpočet'], packing: ['balenie', 'Balenie'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'], dashboard: ['dashboard', 'Nástenka'],
 };
 const hrefFor = (from, to) => `${from === 'home' ? './' : '../'}${pages[to][0] ? `${pages[to][0]}/` : ''}`;
 const action = (from, to, label, secondary = false) => local(hrefFor(from, to), label, `button${secondary ? ' button-secondary' : ''}`);
+const iconLink = (url, label, icon, style = 'text-link') => `<a class="${style} icon-link" href="${escape(url)}"><span aria-hidden="true">${icon}</span>${label}</a>`;
 const guidePhoto = (file, alt) => ({ file: `${file}.webp`, width: 900, height: 600, alt });
 const snowPhoto = guidePhoto('sneh', 'Čerstvo upravená zjazdovka v zimnom rannom svetle');
 const kitPhoto = guidePhoto('balenie', 'Lyžiarska prilba, okuliare a rukavice pripravené na balenie');
@@ -140,7 +141,7 @@ const mealLabels = { breakfast: 'Raňajky', dinner: 'Skorá večera' };
 const mealForm = (day, key, options) => `<form data-meal-vote data-day="${day}" data-meal="${key}"><label>${mealLabels[key]}<select name="choice" disabled><option value="">Bez výberu</option>${options.map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select></label><p class="note" data-meal-result>Zatiaľ bez hlasov.</p></form>`;
 const food = () => `${intro('Strava', 'Vyber raňajky a skorú večeru na každý deň pobytu.', foodPhoto)}
   ${section('Jedlo po dňoch', `<div data-meals>
-    ${editable('plan', 'p', 'Hlavné jedlo bude po lyžovaní na ubytovaní ako skorá večera. Na jeden alebo dva večery vyberieme pizzu v Tarvisiu.', 'Pokyny k jedlu')}
+    ${editable('plan', 'p', 'Hlasuj za jedlo na každý deň. Výber sa premietne do odhadu rozpočtu.', 'Pokyny k jedlu')}
     <details class="menu-options"><summary>Možnosti raňajok a skorej večere</summary><div class="columns">${Object.entries(mealOptions).map(([key, options]) => `<div${shared(`food-${key}`)}><h3>${mealLabels[key]}</h3><ul data-shared-target>${options.map(([id, title]) => `<li data-meal-option="${id}">${editable(id, 'span', title, mealLabels[key])}</li>`).join('')}</ul>${sharedFooter(`food-${key}`)}</div>`).join('')}</div></details>
     <p class="note" data-meal-status role="status">Načítavam voľby skupiny…</p><p data-meal-login hidden>${local('../konto/', 'Prihlásiť sa a hlasovať', 'text-link')}</p>
     <p class="note" data-pizza-result>Predbežný výber na pizzu je 9. alebo 11. februára.</p>
@@ -190,15 +191,14 @@ const budget = () => `${intro('Rozpočet lyžovačky', 'Odhadni náklady a rozde
       <fieldset class="form-grid"><legend>Skupina a lyžovanie</legend>
         ${costInput('people', 'Počet ľudí', 8, 100)}
         <label>Dni na zjazdovke<select name="days">${skiRates.adult.map((_, day) => `<option value="${day}"${day === 5 ? ' selected' : ''}>${day === 0 ? 'Bez lyžovania' : `${day} ${day === 1 ? 'deň' : day < 5 ? 'dni' : 'dní'}`}</option>`).join('')}</select></label>
-        <label>Kategória skipasu<select name="category"><option value="adult">Dospelý (ročník 1963 až 2007)</option><option value="senior">Senior (1952 až 1962)</option><option value="reduced">Junior (2008 až 2019) alebo ročník 1951 a starší</option><option value="baby">Dieťa (2020 až 2024)</option></select></label>
-        <label>Rozloženie dní<select name="schedule"><option value="consecutive">Po sebe</option><option value="separate">Samostatné jednodňové skipasy</option></select></label>
+        <p>Všetci dospelí · 4-hodinový skipas · ${skiRates.fourHourAdult.toFixed(2).replace('.', ',')} € na lyžiarsky deň</p>
       </fieldset>
       <fieldset class="form-grid"><legend>Ďalšie náklady</legend>
-        ${costInput('stay', 'Ubytovanie spolu (€)', 1400)}${costInput('transport', 'Doprava a poplatky spolu (€)', 440)}${costInput('food', 'Spoločné jedlo spolu (€)', 400)}${costInput('insurance', 'Poistenie na osobu (€)', 30)}
+        ${costInput('stay', 'Ubytovanie spolu (€)', 1400)}${costInput('transport', 'Doprava a poplatky spolu (€)', 440)}${costInput('food', 'Ostatné jedlo a nákup spolu (€)', 400)}${costInput('meal-price', 'Priemerná cena vybraného jedla na osobu (€)', 12)}
       </fieldset>
     </form>
-    <div class="estimate-total panel"><span>Odhad na osobu</span><output data-per-person>497,50 €</output><dl class="estimate-breakdown"><div><dt>Skipas na osobu</dt><dd data-pass-cost>187,50 €</dd></div><div><dt>Ostatné na osobu</dt><dd data-other-cost>310,00 €</dd></div><div><dt>Celá skupina</dt><dd data-group-total>3 980,00 €</dd></div></dl></div>
-  </div>${note(`Skipas počítame podľa februárovej tarify pre jednu kategóriu v celej skupine. Počet ľudí a ostatné sumy sú príklad. ${external(sources.dayPass, 'Jednodňové ceny')} a ${external(sources.skipass, 'viacdňový cenník')}.`)}`)}
+    <div class="estimate-total panel"><span>Odhad na osobu</span><output data-per-person>–</output><dl class="estimate-breakdown"><div><dt>4-hodinové skipasy</dt><dd data-pass-cost>–</dd></div><div><dt>Vybrané spoločné jedlá</dt><dd data-meal-cost>–</dd></div><div><dt>Ostatné na osobu</dt><dd data-other-cost>–</dd></div><div><dt>Celá skupina</dt><dd data-group-total>–</dd></div></dl><p data-meal-budget-note class="note">Náklady na jedlá sa načítajú z hlasovania.</p></div>
+  </div>${note(`Cena 4-hodinového skipasu pre dospelého je ${skiRates.fourHourAdult.toFixed(2).replace('.', ',')} €. ${external(sources.fourHourPass, 'Oficiálny cenník PromoTurismoFVG')}.`)}`)}
   ${section('Spoločné položky', `<div data-budget>
     <p class="note" data-budget-message role="status">Načítavam spoločný rozpočet…</p>
     <div class="budget-totals" hidden data-budget-totals><p>Spolu <strong data-budget-total></strong></p><div data-by-payer></div></div>
@@ -243,11 +243,14 @@ const map = () => `${intro('Zimná mapa', 'Pozri si svahy a dobrovoľne zdieľaj
     </section>
   </div>`;
 
-const content = { home, info, stay, program, resorts: resortsPage, food, weather, budget, packing: packingPage, account, map };
+const dashboard = () => `${intro('Nástenka výletu', 'Otvorené otázky a dohody celej partie.', sharedPhoto)}
+  ${section('Vlákna', `<p class="note" data-discussion-status role="status">Načítavam vlákna…</p><p data-discussion-login hidden>Na pridávanie komentárov sa ${iconLink('../konto/', 'prihlás', '↗')}.</p><form class="panel discussion-new" data-thread-form><h3>Nová téma</h3><label>Čo treba vyriešiť?<input name="subject" maxlength="120" placeholder="Napríklad čas odchodu" required></label><label>Podrobnosti<textarea name="message" maxlength="1200" rows="3" required></textarea></label><button class="button" type="submit">Založiť vlákno</button></form><div class="discussion-list" data-discussions></div>`, 'diskusia', 'dashboard-threads')}`;
+
+const content = { home, info, stay, program, resorts: resortsPage, food, weather, budget, packing: packingPage, account, map, dashboard };
 
 function template(key) {
   const root = hrefFor(key, 'home');
-  const nav = ['info', 'stay', 'program', 'resorts', 'map', 'food', 'weather', 'budget'].map((name) =>
+  const nav = ['info', 'program', 'food', 'budget', 'dashboard', 'map'].map((name) =>
     `<a href="${hrefFor(key, name)}"${key === name ? ' aria-current="page"' : ''}>${pages[name][1]}</a>`).join('');
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;
   return `<!doctype html>
@@ -269,7 +272,7 @@ function template(key) {
     <a class="brand" href="${root}" aria-label="Taliansko 2027, úvod"${key === 'home' ? ' aria-current="page"' : ''}><span class="brand-mark" aria-hidden="true"></span><span>Taliansko 2027</span></a>
     <nav class="desktop-nav" aria-label="Hlavná navigácia">${nav}</nav>
     <a class="button button-secondary account-link" href="${hrefFor(key, 'account')}"${key === 'account' ? ' aria-current="page"' : ''}>Konto</a>
-    <details class="mobile-nav"><summary>Menu</summary><nav aria-label="Hlavná navigácia">${nav}</nav></details>
+    <details class="mobile-nav"><summary aria-label="Otvoriť menu"><span aria-hidden="true">☰</span></summary><nav aria-label="Hlavná navigácia">${nav}</nav></details>
   </div></header>
   ${key === 'account' ? '' : '<div class="container shared-toolbar" data-shared-toolbar hidden><button type="button" class="button button-secondary" data-shared-toggle aria-pressed="false">Upraviť plán</button><p data-shared-status role="status"></p></div>'}
   <main id="obsah">${content[key]()}</main>

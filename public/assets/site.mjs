@@ -61,6 +61,54 @@ function countdown(root) {
   tick();
 }
 
+async function dashboardScreen(root) {
+  const list = $('[data-discussions]', root);
+  const status = $('[data-discussion-status]', root);
+  const form = $('[data-thread-form]', root);
+  const login = $('[data-discussion-login]', root);
+  if (!apiBase) { message(status, offline, true); return; }
+  login.hidden = Boolean(token);
+  form.hidden = !token;
+  const render = async () => {
+    const data = await api('/discussions');
+    list.replaceChildren();
+    for (const thread of data.threads) {
+      const card = document.createElement('article'); card.className = 'panel discussion-thread';
+      const heading = document.createElement('h3'); heading.textContent = thread.subject;
+      const meta = document.createElement('small'); meta.textContent = `${thread.author} · ${thread.replies} komentárov`;
+      const replies = document.createElement('div'); replies.className = 'discussion-replies';
+      for (const post of data.posts.filter((item) => item.thread_id === thread.id)) {
+        const reply = document.createElement('p'); reply.textContent = `${post.author}: ${post.message}`; replies.append(reply);
+      }
+      card.append(heading, meta, replies);
+      if (token) {
+        const replyForm = document.createElement('form'); replyForm.className = 'discussion-reply';
+        const field = document.createElement('textarea'); field.name = 'message'; field.maxLength = 1200; field.rows = 2; field.required = true; field.placeholder = 'Pridaj komentár';
+        const button = document.createElement('button'); button.className = 'button button-secondary'; button.textContent = 'Odpovedať';
+        replyForm.append(field, button); replyForm.addEventListener('submit', async (event) => { event.preventDefault(); await api('/discussions', { method: 'POST', body: { threadId: thread.id, message: field.value } }); await render(); }); card.append(replyForm);
+      }
+      list.append(card);
+    }
+    message(status, data.threads.length ? 'Otvorené témy skupiny.' : 'Zatiaľ tu nie sú témy.');
+  };
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault(); const values = new FormData(form);
+    try { await api('/discussions', { method: 'POST', body: { subject: values.get('subject'), message: values.get('message') } }); form.reset(); await render(); }
+    catch (error) { message(status, error.message, true); }
+  });
+  try { await render(); } catch (error) { message(status, error.message, true); }
+}
+
+const linkIcons = new Map([['/informacie/', '↗'], ['/program/', '▤'], ['/strava/', '◉'], ['/rozpocet/', '€'], ['/dashboard/', '☰'], ['/mapa/', '⌖'], ['/strediska/', '❄'], ['/pocasie/', '☁'], ['/balenie/', '✓'], ['/ubytovanie/', '⌂'], ['/konto/', '●']]);
+for (const link of document.querySelectorAll('a')) {
+  if (link.querySelector('[aria-hidden="true"]')) continue;
+  const path = new URL(link.href, location.href).pathname;
+  const icon = linkIcons.get(path.replace(/\/$/, '/'));
+  if (!icon || !link.textContent.trim()) continue;
+  const mark = document.createElement('span'); mark.className = 'link-icon'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = icon;
+  link.prepend(mark);
+}
+
 function prism(canvas) {
   const context = canvas.getContext('2d');
   if (!context) return;
@@ -251,19 +299,26 @@ function estimate(root) {
     const valid = [...form.elements].every((field) => field.validity.valid);
     const people = read('people');
     const days = Number(form.elements.days.value);
-    const prices = rates[form.elements.category.value];
-    const pass = form.elements.schedule.value === 'separate' ? prices[1] * days : prices[days];
+    const pass = rates.fourHourAdult * days;
     const shared = read('stay') + read('transport') + read('food');
-    const other = shared / people + read('insurance');
-    const total = shared + (pass + read('insurance')) * people;
+    const mealCount = Number(root.dataset.mealCount || 0);
+    const mealTotal = mealCount * read('meal-price');
+    const other = shared / people + mealTotal / people;
+    const total = shared + mealTotal + pass * people;
     $('[data-pass-cost]', root).textContent = euros.format(pass);
     $('[data-other-cost]', root).textContent = valid ? euros.format(other) : '–';
+    $('[data-meal-cost]', root).textContent = valid ? euros.format(mealTotal / people) : '–';
     $('[data-per-person]', root).textContent = valid ? euros.format(total / people) : '–';
     $('[data-group-total]', root).textContent = valid ? euros.format(total) : '–';
   }
   form.addEventListener('input', calculate);
   form.addEventListener('submit', (event) => event.preventDefault());
   calculate();
+  api('/meals').then(({ totals }) => {
+    root.dataset.mealCount = totals.reduce((sum, meal) => sum + meal.votes, 0);
+    calculate();
+    $('[data-meal-budget-note]', root).textContent = `Započítané hlasy za jedlo: ${root.dataset.mealCount}. Cena jedla je orientačný priemer, ktorý môžeš upraviť.`;
+  }).catch(() => { $('[data-meal-budget-note]', root).textContent = 'Hlasovanie za jedlo sa načíta po pripojení spoločného úložiska.'; });
 }
 
 function budgetScreen(root) {
@@ -403,6 +458,7 @@ function budgetScreen(root) {
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('.light')) prism($('.light'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
+if ($('[data-discussions]')) dashboardScreen($('[data-discussions]').closest('main'));
 if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('[data-budget]')) budgetScreen($('[data-budget]'));

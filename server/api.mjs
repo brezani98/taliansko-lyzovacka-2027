@@ -215,6 +215,40 @@ async function sharedContent(request, db) {
   return { scope, id, title, details, revision: revision + 1, editor: account.name };
 }
 
+async function discussions(request, db) {
+  if (request.method === 'GET') {
+    const { results: threads } = await db.prepare(`SELECT t.id, t.subject, t.created_at, a.name AS author,
+      (SELECT COUNT(*) FROM discussion_posts p WHERE p.thread_id = t.id) AS replies
+      FROM discussion_threads t JOIN accounts a ON a.id = t.author_id ORDER BY t.created_at DESC LIMIT 100`).all();
+    const { results: posts } = await db.prepare(`SELECT p.id, p.thread_id, p.message, p.created_at, a.name AS author
+      FROM discussion_posts p JOIN accounts a ON a.id = p.author_id ORDER BY p.created_at`).all();
+    return { threads, posts };
+  }
+  const account = await identify(request, db);
+  const data = await body(request);
+  if (data.threadId) {
+    if (!idPattern.test(data.threadId)) throw new RequestError(400, 'Diskusné vlákno nemá platný identifikátor.');
+    const thread = await db.prepare('SELECT id FROM discussion_threads WHERE id = ?').bind(data.threadId).first();
+    if (!thread) throw new RequestError(404, 'Toto vlákno už neexistuje.');
+    const message = requiredText(data.message, 1, 1200, 'Komentár musí mať najviac 1200 znakov.');
+    const id = crypto.randomUUID();
+    await db.prepare('INSERT INTO discussion_posts (id, thread_id, author_id, message, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(id, data.threadId, account.id, message, now()).run();
+    return { id, threadId: data.threadId, message, author: account.name, created_at: now() };
+  }
+  const subject = requiredText(data.subject, 1, 120, 'Téma musí mať najviac 120 znakov.');
+  const message = requiredText(data.message, 1, 1200, 'Popis musí mať najviac 1200 znakov.');
+  const id = crypto.randomUUID();
+  const created_at = now();
+  const result = await db.prepare('INSERT INTO discussion_threads (id, author_id, subject, created_at) SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM discussion_threads) < 300')
+    .bind(id, account.id, subject, created_at).run();
+  if (!result.meta.changes) throw new RequestError(409, 'Dosiahol sa limit tém.');
+  const postId = crypto.randomUUID();
+  await db.prepare('INSERT INTO discussion_posts (id, thread_id, author_id, message, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(postId, id, account.id, message, created_at).run();
+  return { thread: { id, subject, created_at, author: account.name, replies: 1 }, post: { id: postId, thread_id: id, message, created_at, author: account.name } };
+}
+
 async function containsAddition(db, id, type, scope = '') {
   if (!idPattern.test(id ?? '')) return false;
   const scopes = scope ? [scope] : [...sharedScopes].filter(([, value]) => value === type).map(([name]) => name);
@@ -331,6 +365,7 @@ async function handle(request, env) {
     if (pathname === '/api/meals' && ['GET', 'PUT'].includes(request.method)) return send(request, await mealPlan(request, db));
     if (pathname === '/api/gear' && ['GET', 'PUT'].includes(request.method)) return send(request, await gearPlan(request, db));
     if (pathname === '/api/content' && ['GET', 'PUT'].includes(request.method)) return send(request, await sharedContent(request, db));
+    if (pathname === '/api/discussions' && ['GET', 'POST'].includes(request.method)) return send(request, await discussions(request, db));
     if (route === 'GET /api/packing') {
       const account = await identify(request, db);
       const { results } = await db.prepare('SELECT item FROM packing WHERE account_id = ?').bind(account.id).all();

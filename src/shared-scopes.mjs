@@ -2,6 +2,7 @@ export const sharedScopes = new Map([
   ['home-overview', 'notes'], ['home-resorts', 'notes'],
   ['info-travel', 'notes'], ['info-stay', 'notes'], ['info-ready', 'notes'],
   ['program-days', 'notes'], ['program-changes', 'notes'],
+  ['dashboard-threads', 'notes'],
   ['resorts-ski', 'notes'], ['resorts-maps', 'notes'], ['resorts-trips', 'notes'],
   ['weather-forecast', 'notes'], ['weather-cameras', 'notes'], ['weather-trails', 'notes'],
   ['food-plan', 'notes'], ['food-snacks', 'notes'], ['food-shopping', 'notes'],
