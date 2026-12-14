@@ -18,6 +18,7 @@ const external = (url, label, style = 'text-link') => local(escape(url), label, 
 const maps = (path, values) => `https://www.google.com/maps/${path}/?${new URLSearchParams({ api: '1', ...values })}`;
 const place = (query) => maps('search', { query });
 const winterMap = (resort) => `https://mapy.com/fnc/v1/showmap?${new URLSearchParams({ center: [...resort.coordinates].reverse().join(','), zoom: 14, mapset: 'winter', marker: 'true' })}`;
+const areaMap = `https://mapy.com/fnc/v1/showmap?${new URLSearchParams({ center: [trip.stay.longitude, trip.stay.latitude].join(','), zoom: 11, mapset: 'basic', marker: 'true' })}`;
 const stayPoint = `${trip.stay.latitude},${trip.stay.longitude}`;
 function navigationLinks(origin) {
   const directions = [
@@ -53,7 +54,7 @@ const section = (title, body, id = '', scope = '') => `<section class="container
 const editable = (id, tag, body, label = 'Text', css = '') => `<${tag} data-shared-field="base-${id}" data-field-label="${escape(label)}"${css ? ` class="${css}"` : ''}>${escape(body)}</${tag}>`;
 const panel = (title, content) => `<article class="panel"><h3>${title}</h3>${content}</article>`;
 const dayIcon = (index) => ['🚗', '🎿', '🎿', '🎿', '🎿', '🎿', '🥾', '↩️'][index] ?? '❄️';
-const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, label, name, desc], index) => `<li><time datetime="${date}"><span class="schedule-icon" aria-hidden="true">${dayIcon(index)}</span>${label}</time><div>${editable(`${date}-title`, 'h3', name, `Názov programu ${label}`)}${editable(`${date}-plan`, 'p', desc, `Program ${label}`)}</div></li>`).join('')}</ol>`;
+const rowDays = (schedule) => `<div class="schedule-table"><div class="schedule-head" aria-hidden="true"><span>Deň</span><span>Denný plán</span></div><ol class="schedule">${schedule.map(([date, label, name, desc], index) => `<li><time datetime="${date}"><span class="schedule-icon" aria-hidden="true">${dayIcon(index)}</span>${label}</time><div class="schedule-entry">${editable(`${date}-title`, 'h3', name, `Názov programu ${label}`)}${editable(`${date}-plan`, 'p', desc, `Program ${label}`)}</div></li>`).join('')}</ol></div>`;
 const note = (body) => `<p class="note">${body}</p>`;
 const labels = ['dní', 'hodín', 'minút', 'sekúnd'];
 
@@ -172,14 +173,13 @@ const account = () => `${intro('Tvoje konto', 'Pridaj sa k partii. Meno a heslo 
   </div>`;
 
 const map = () => `<header class="program-heading container"><div><h1>Mapa okolia</h1><p class="lead">Cave del Predil medzi Sella Nevea a Tarvisiom.</p></div></header>
-  <section class="container map-overview" aria-labelledby="map-overview-title"><div class="section-heading"><div><h2 id="map-overview-title">Všetky tri miesta</h2><p class="note">Základná mapa Mapy.com · Cave del Predil v strede oblasti</p></div></div><div class="map-overview-grid"><iframe class="mapy-overview-embed" title="Základná mapa Mapy.com: Cave del Predil, Sella Nevea a Tarvisio" src="https://mapy.com/fnc/v1/showmap?mapset=basic&amp;center=13.520,46.443&amp;zoom=11&amp;marker=true" loading="lazy" allowfullscreen></iframe><div class="map-place-links">${resorts.map((r) => `<a href="${escape(winterMap(r))}"><span aria-hidden="true">🎿</span><span><strong>${r.name}</strong><small>Otvoriť zimnú mapu strediska</small></span><span aria-hidden="true">↗</span></a>`).join('')}<a href="${escape(trip.stay.map)}"><span aria-hidden="true">⌂</span><span><strong>Cave del Predil</strong><small>Presný bod ubytovania</small></span><span aria-hidden="true">↗</span></a></div></div></section>
   <div class="container map-layout" data-group-map data-stay="${escape(stayPoint)}" data-stay-name="${escape(trip.stay.name)}" data-resorts="${escape(JSON.stringify(resorts.map(({ name, id, coordinates }) => ({ name, id, coordinates }))))}">
     <section class="map-panel" aria-labelledby="map-title">
-      <div class="section-heading"><h2 id="map-title">Zdieľaná poloha skupiny</h2><div class="actions map-controls"><button class="button button-secondary" data-view="all" type="button">Celá oblasť</button>${resorts.map((r) => `<button class="button button-secondary" data-view="${r.id}" type="button">${r.name}</button>`).join('')}</div></div>
+      <div class="section-heading"><div><h2 id="map-title">Prehľad stredísk a ubytovania</h2><p class="note">Všetky miesta sú vyznačené na mape. Zdieľaná poloha partie sa zobrazí po prihlásení.</p></div><div class="actions map-controls"><button class="button button-secondary" data-view="all" type="button">Celá oblasť</button>${resorts.map((r) => `<button class="button button-secondary" data-view="${r.id}" type="button">${r.name}</button>`).join('')}</div></div>
       <div class="map-canvas" data-map-canvas aria-label="Interaktívna mapa stredísk"></div>
       <ul class="map-legend" data-map-legend hidden><li class="legend-easy">Ľahká zjazdovka</li><li class="legend-mid">Stredná</li><li class="legend-hard">Ťažká</li><li class="legend-unknown">Bez klasifikácie</li><li class="legend-lift">Lanovka alebo vlek</li></ul>
       <p class="note" data-tile-status hidden>Mapový podklad sa nepodarilo načítať. Otvor zimnú mapu cez jeden z odkazov.</p>
-      <div class="actions map-links">${resorts.map((r) => external(winterMap(r), `${r.name} · zimná mapa Mapy.com`)).join('')}</div>
+      <div class="map-place-links"><a href="${escape(areaMap)}"><span aria-hidden="true">🗺️</span><span><strong>Celá oblasť</strong><small>Základná mapa Mapy.com</small></span><span aria-hidden="true">↗</span></a>${resorts.map((r) => `<a href="${escape(winterMap(r))}"><span aria-hidden="true">🎿</span><span><strong>${r.name}</strong><small>Zimná mapa strediska</small></span><span aria-hidden="true">↗</span></a>`).join('')}<a href="${escape(trip.stay.map)}"><span aria-hidden="true">⌂</span><span><strong>Cave del Predil</strong><small>Presný bod ubytovania</small></span><span aria-hidden="true">↗</span></a></div>
       <noscript><p>Na interaktívnu mapu povoľ JavaScript. Odkazy na zimné mapy vyššie fungujú aj bez neho.</p></noscript>
     </section>
     <section class="panel group-panel"${shared('map-group')}><h2>Mapa skupiny</h2><p>Polohu vidia iba prihlásení s kódom skupiny. Zdieľaš ju, kým máš túto stránku zobrazenú.</p>
@@ -197,10 +197,10 @@ const content = { home, info, stay, program, resorts: resortsPage, food, weather
 
 function template(key) {
   const root = hrefFor(key, 'home');
-  const navIcons = { info: 'ℹ️', program: '🗓️', stay: '⌂', resorts: '🎿', food: '🍽️', weather: '☁️', packing: '✓', map: '⌖', dashboard: '💬' };
+  const navIcons = { info: 'info', program: 'program', stay: 'stay', resorts: 'resorts', food: 'food', weather: 'weather', packing: 'packing', map: 'map', dashboard: 'dashboard' };
   const navLabels = { info: 'Informácie', program: 'Program', stay: 'Ubytovanie', resorts: 'Strediská', food: 'Strava', weather: 'Počasie', packing: 'Balenie', map: 'Mapa', dashboard: 'Konverzácia' };
   const nav = ['info', 'program', 'stay', 'resorts', 'food', 'weather', 'packing', 'map', 'dashboard'].map((name) =>
-    `<a href="${hrefFor(key, name)}" aria-label="${navLabels[name]}"${key === name ? ' aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${navIcons[name]}</span>${navLabels[name]}</a>`).join('');
+    `<a href="${hrefFor(key, name)}" aria-label="${navLabels[name]}"${key === name ? ' aria-current="page"' : ''}><span class="nav-icon nav-icon-${navIcons[name]}" aria-hidden="true"></span>${navLabels[name]}</a>`).join('');
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;
   return `<!doctype html>
 <html lang="sk">
