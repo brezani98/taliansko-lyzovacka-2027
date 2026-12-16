@@ -16,7 +16,7 @@ Bod dojazdu je [Julian Alps Apartment](https://maps.app.goo.gl/bes7eHENCKLuN2hP6
 
 ## Zdroje máp a počasia
 
-- Predpoveď dodáva [Open-Meteo](https://open-meteo.com/). Web zobrazuje najbližších osem dní pre vybrané nadmorské výšky. Kamery používajú [aktuálne snímky Arpa FVG](https://www.meteo.fvg.it/webcam_img.php) z hornej stanice Canin a svätyne Monte Lussari.
+- Predpoveď dodáva [Open-Meteo](https://open-meteo.com/). Web zobrazuje najbližších osem dní pre vybrané nadmorské výšky. Časové osi kamier načítavajú najviac šesť záberov z [Panomax](https://2665.panomax.com/) pre Canin a z [archívu Tourispo](https://www.tourispo.com/webcam/tarvis--monte-lussari-friuli-venezia-giulia-6270-.htm) pre Monte Lussari. Pri nedostupnom archíve načítajú [aktuálnu snímku Arpa FVG](https://www.meteo.fvg.it/webcam_img.php).
 - Mapy zjazdoviek a PDF v pôvodnom rozlíšení pochádzajú od PromoTurismoFVG. [Sella Nevea](https://www.turismofvg.it/proxyvfs.axd/null/r381023) a [Tarvisio](https://www.turismofvg.it/proxyvfs.axd/null/r381024).
 - Interaktívna mapa skupiny používa Leaflet a podklad OpenStreetMap. `public/assets/strediska.geojson` je výrez z datasetov [OpenSkiData](https://www.openskidata.org/#license) pod licenciou ODbL. Trate uvádzajú ich zachytené vedenie, stav lanoviek a zjazdoviek je na oficiálnej skimap. Mapa oblasti používa základný podklad Mapy.com a odkazy na jednotlivé strediská otvárajú ich zimné mapy.
 - Ak má projekt [verejný kľúč Mapy.com s obmedzením na doménu](https://developer.mapy.com/rest-api-mapy-cz/how-to-start/), vlož ho do GitHub Actions Variables ako `MAPY_API_KEY`, aby aj mapa skupiny používala dlaždice Mapy.com.

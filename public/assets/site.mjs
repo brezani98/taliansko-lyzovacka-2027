@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261216-winter';
+const assetVersion = '20261216-camera-slider';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -40,14 +40,8 @@ function appearanceControls() {
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
     themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
-    themeButton.setAttribute('aria-label', theme === 'dark' ? 'Zapnúť svetlý režim' : 'Zapnúť tmavý režim');
-    themeButton.title = theme === 'dark' ? 'Svetlý režim' : 'Tmavý režim';
-    $('[data-theme-icon="dark"]', themeButton).hidden = theme === 'dark';
-    $('[data-theme-icon="light"]', themeButton).hidden = theme !== 'dark';
     root.dataset.snow = snow;
     snowButton.setAttribute('aria-pressed', String(snow === 'on'));
-    snowButton.setAttribute('aria-label', snow === 'on' ? 'Vypnúť padajúce vločky' : 'Zapnúť padajúce vločky');
-    snowButton.title = snow === 'on' ? 'Vypnúť sneženie' : 'Zapnúť sneženie';
   };
   render();
   themeButton.addEventListener('click', () => {
@@ -113,35 +107,6 @@ document.addEventListener('keydown', (event) => {
     $('summary', menu).focus();
   }
 });
-
-function cameraSnapshots(card) {
-  const image = $('img', card);
-  const error = $('[data-camera-error]', card);
-  const source = new URL(image.src);
-  function show(available) {
-    image.hidden = !available;
-    error.hidden = available;
-  }
-  image.addEventListener('load', () => show(true));
-  image.addEventListener('error', () => show(false));
-  if (image.complete) show(Boolean(image.naturalWidth));
-
-  // Decode the new photo before replacing the current one.
-  async function refresh() {
-    if (document.hidden) return;
-    source.searchParams.set('refresh', String(Math.floor(Date.now() / 300000)));
-    const next = new Image();
-    next.src = source.href;
-    try {
-      await next.decode();
-      image.src = next.src;
-    } catch { show(false); }
-  }
-  setInterval(refresh, 300000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refresh();
-  });
-}
 
 async function accountScreen(root) {
   const status = $('[data-account-message]', root);
@@ -457,7 +422,8 @@ function budgetScreen(root) {
 
 appearanceControls();
 if ($('[data-departure]')) countdown($('[data-departure]'));
-document.querySelectorAll('[data-camera]').forEach(cameraSnapshots);
+if ($('[data-camera]')) import(`./cameras.mjs?v=${assetVersion}`).then(({ cameraTimeline }) =>
+  document.querySelectorAll('[data-camera]').forEach(cameraTimeline));
 if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));

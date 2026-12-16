@@ -15,7 +15,8 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261216-winter';
+const assetVersion = '20261216-camera-slider';
+const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -159,11 +160,22 @@ const weather = () => `${intro('Počasie na horách', 'Osemdňová predpoveď pr
     <noscript><p>Predpoveď na tejto stránke potrebuje JavaScript.</p></noscript>
   </div>`, '', 'weather-forecast')}`;
 
-const camerasPage = () => `${intro('Webkamery', 'Najnovšie snímky zo Sella Nevea a Monte Lussari sa obnovujú každých päť minút.', 'camera')}
-  <div class="container columns content-section camera-grid">${resorts.map((r) => `<article class="camera-card" id="kamera-${r.id}" data-camera>
+const camerasPage = () => `${intro('Webkamery', 'Prezri si posledné dostupné zábery zo Sella Nevea a Monte Lussari.', 'camera')}
+  <div class="container columns content-section camera-grid">${resorts.map((r) => `<article class="camera-card" id="kamera-${r.id}" data-camera data-camera-archive="${escape(JSON.stringify(r.cameraArchive))}" data-camera-limit="${cameraFrameCount}">
     <div class="camera-head"><div><h2>${r.name}</h2><p>${r.cameraLabel}</p></div></div>
     <div class="camera-image"><img src="${escape(r.cameraImage)}" alt="Webkamera, ${r.name}, ${r.cameraLabel}" decoding="async">
       <div class="camera-error" data-camera-error hidden><p>Snímka je dočasne nedostupná.</p>${external(r.cameraPage, 'Otvoriť kameru', 'button button-secondary')}</div>
+    </div>
+    <div class="camera-timeline" data-camera-timeline hidden>
+      <div class="camera-timeline-head">
+        <p data-camera-status role="status">Načítavam posledné snímky…</p>
+        <span data-camera-index aria-hidden="true"></span>
+      </div>
+      <div class="camera-slider" role="group" aria-label="Časová os, ${r.name}" data-camera-controls hidden>
+        <button class="icon-button camera-step" type="button" aria-label="Staršia snímka" data-camera-previous>${icon('arrow')}</button>
+        <input type="range" min="0" max="0" value="0" aria-label="Snímka z archívu, ${r.name}" data-camera-range>
+        <button class="icon-button camera-step" type="button" aria-label="Novšia snímka" data-camera-next>${icon('arrow')}</button>
+      </div>
     </div>
   </article>`).join('')}</div>`;
 
@@ -274,10 +286,18 @@ function template(key) {
     <a class="brand" href="${root}" aria-label="Taliansko 2027, úvod"${key === 'home' ? ' aria-current="page"' : ''}><span class="brand-mark">${icon('mountain')}</span><span>Taliansko <strong>2027</strong></span></a>
     <nav class="desktop-nav" aria-label="Hlavná navigácia">${primary.map((name) => navLink(name)).join('')}<details class="nav-more" data-nav-menu${secondary.includes(key) ? ' data-active' : ''}><summary>Ďalšie ${icon('more')}</summary><div class="nav-dropdown">${secondary.map((name) => navLink(name, true)).join('')}</div></details></nav>
     <div class="header-actions">
-      <button class="icon-button" type="button" data-theme-toggle aria-label="Zapnúť tmavý režim" aria-pressed="false" title="Tmavý režim">${icon('moon', 'data-theme-icon="dark"')}${icon('sun', 'data-theme-icon="light" hidden')}</button>
-      <button class="icon-button snow-toggle" type="button" data-snow-toggle aria-label="Vypnúť padajúce vločky" aria-pressed="true" title="Padajúce vločky">${icon('snow')}</button>
-      <a class="icon-button account-link" href="${hrefFor(key, 'account')}" aria-label="Konto" title="Konto"${key === 'account' ? ' aria-current="page"' : ''}>${icon('profile')}</a>
-      <details class="mobile-nav" data-nav-menu><summary class="icon-button" aria-label="Menu">${icon('menu')}${icon('close')}</summary><nav class="nav-dropdown" aria-label="Hlavná navigácia">${[...primary, ...secondary].map((name) => navLink(name, true)).join('')}</nav></details>
+      <details class="profile-menu" data-nav-menu>
+        <summary class="icon-button account-link" aria-label="Profil"${key === 'account' ? ' data-active' : ''}>${icon('profile')}</summary>
+        <div class="nav-dropdown">
+          <a href="${hrefFor(key, 'account')}"${key === 'account' ? ' aria-current="page"' : ''}>${icon('profile')} Tvoje konto</a>
+          <button type="button" data-theme-toggle aria-pressed="false">${icon('moon')} Tmavý režim<span class="setting-switch" aria-hidden="true"></span></button>
+          <button type="button" data-snow-toggle aria-pressed="true">${icon('snow')} Padajúci sneh<span class="setting-switch" aria-hidden="true"></span></button>
+        </div>
+      </details>
+      <details class="mobile-nav" data-nav-menu>
+        <summary class="icon-button" aria-label="Menu">${icon('menu')}${icon('close')}</summary>
+        <nav class="nav-dropdown" aria-label="Hlavná navigácia"><ul>${[...primary, ...secondary].map((name) => `<li>${navLink(name, true)}</li>`).join('')}</ul></nav>
+      </details>
     </div>
   </div></header>
   ${['home', 'account', 'cameras'].includes(key) ? '' : '<div class="container shared-toolbar" data-shared-toolbar hidden><button type="button" class="button button-secondary" data-shared-toggle aria-pressed="false">Upraviť plán</button><p data-shared-status role="status"></p></div>'}
