@@ -110,7 +110,7 @@ const info = () => `${intro('Základné informácie', 'Termín, cesta autom a pr
     <li>${editable('winter-car', 'span', 'Skontroluj zimnú výbavu auta, reťaze a miesto na výstroj.', 'Zimná výbava auta')}</li>
   </ul><div class="actions">${action('info', 'packing', 'Otvoriť balenie a úlohy', true)}${action('info', 'stay', 'Informácie o ubytovaní')}${action('info', 'resorts', 'Strediská a výlety')}${action('info', 'weather', 'Počasie')}${action('info', 'cameras', 'Webkamery')}</div>`, '', 'info-ready')} `;
 
-const stay = () => `${intro(trip.stay.name, 'Cave del Predil · 5. až 12. február 2027', 'house', external(trip.stay.map, `${icon('pin')} Navigovať na ubytovanie`, 'button') + local('#izby', 'Pozrieť izby', 'button button-secondary'), 'Ubytovanie')}
+const stay = () => `${intro(trip.stay.name, `${trip.village} · ${trip.dates.toLocaleLowerCase('sk-SK')}`, 'house', external(trip.stay.map, `${icon('pin')} Navigovať na ubytovanie`, 'button') + local('#izby', 'Pozrieť izby', 'button button-secondary'), 'Ubytovanie')}
   ${section('Priestor pre celú partiu', `<dl class="stay-facts"><div><dt>Kapacita</dt><dd>10 + 2</dd><small>lôžok a prísteliek</small></div><div><dt>Terasa</dt><dd>27 m²</dd><small>sedenie pre 10 až 12 ľudí</small></div><div><dt>Toalety</dt><dd>2</dd><small>v apartmáne</small></div></dl>`, 'kapacita', 'info-stay')}
   ${section('Poloha a príchod', `<dl class="facts"><div><dt>Adresa</dt><dd>${external(trip.stay.map, `${trip.stay.name}, Cave del Predil`)}</dd></div><div><dt>Príchod</dt><dd>${trip.checkIn || 'Čas príchodu upresníme.'}</dd></div><div><dt>Odovzdanie</dt><dd>${trip.checkOut || 'Čas odovzdania upresníme.'}</dd></div></dl>${navigationLinks()}`, 'poloha', 'info-travel')}
   ${section('Spálne a obývacia izba', `<div class="stay-rooms">${[
@@ -221,7 +221,7 @@ const map = () => `${intro('Mapa okolia', 'Nájdi apartmán, nástupy na svah a 
       ].map(([id, name, symbol]) => `<button class="button button-secondary" data-view="${id}" aria-pressed="${id === 'all'}" type="button">${icon(symbol)}${name}</button>`).join('')}</div>
       <div class="map-canvas" data-map-canvas aria-label="Interaktívna mapa stredísk"></div>
       <ul class="map-legend" data-map-legend hidden><li class="legend-easy">Ľahká zjazdovka</li><li class="legend-mid">Stredná</li><li class="legend-hard">Ťažká</li><li class="legend-unknown">Bez klasifikácie</li><li class="legend-lift">Lanovka alebo vlek</li></ul>
-      <p class="note" data-tile-status hidden>Mapový podklad sa nepodarilo načítať. Miesta môžeš otvoriť cez odkazy nižšie.</p>
+      <p class="note" data-tile-status hidden>Mapový podklad sa nepodarilo načítať. Miesta nájdeš aj v časti Otvoriť v navigácii.</p>
       <noscript><p>Na interaktívnu mapu povoľ JavaScript.</p></noscript>
     </section>
     <aside class="map-sidebar">
