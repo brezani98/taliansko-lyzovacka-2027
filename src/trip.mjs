@@ -44,7 +44,7 @@ export const resorts = [
     name: 'Sella Nevea', id: 'sella-nevea', place: 'Piazzale Slovenia, Sella Nevea',
     feature: 'Pod masívom Canin', coordinates: [46.38742, 13.4727],
     photo: { file: 'sella-nevea.jpg', width: 960, height: 662, alt: 'Zasnežená dolina pri Sella Nevea s masívom Jôf di Montasio', author: 'Johann Jaritz', source: 'https://commons.wikimedia.org/wiki/File:Tarvisio_Sella_Nevea_mit_J%C3%B4f_di_Montasio_10032015_0529.jpg', license: '4.0' },
-    description: 'Kompaktné horské stredisko medzi masívmi Canin a Montasio. Od Piazzale Slovenia premáva lanovka smerom k chate Rifugio Celso Gilberti. Dlhšia trať Canin Turistica vedie späť k dolnej stanici. V dolnej časti je aj výuková zóna.',
+    description: 'Lanovka z Piazzale Slovenia k chate Rifugio Celso Gilberti. Návrat po Canin Turistica, cvičná zóna pri dolnej stanici.',
     map: 'https://www.turismofvg.it/it/montagna365/sella-nevea/ski-map-sella-nevea',
     skiEmbed: 'https://winter.intermaps.com/sella_nevea?ctrlZoom=true&lang=en&show=slopes&zoomCalculationMode=fit',
     skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381023',
@@ -58,7 +58,7 @@ export const resorts = [
     name: 'Tarvisio', id: 'tarvisio', place: 'Telecabina Monte Lussari, Camporosso',
     feature: 'Monte Lussari a Di Prampero', coordinates: [46.497, 13.5222],
     photo: { file: 'tarvisio.jpg', width: 960, height: 540, alt: 'Zasnežená horská osada na Monte Lussari nad Tarvisiom', author: 'Lidia.costalonga', source: 'https://commons.wikimedia.org/wiki/File:Monte_Lussari_con_neve_20170205.jpg', license: '4.0' },
-    description: 'Rozľahlejšie stredisko s nástupom z Tarvisia aj z Camporossa. Lanovka z Camporossa vedie k horskej osade Monte Lussari. Odtiaľ ide do doliny náročný zjazd Di Prampero. Ľahšie trate hľadaj pri dolnej časti v Tarvisiu.',
+    description: 'Nástup z Tarvisia alebo Camporossa. Z Monte Lussari vedie náročný zjazd Di Prampero. Ľahšie trate sú dole pri Tarvisiu.',
     map: 'https://www.turismofvg.it/en/mountain365/tarvisio/ski-map-tarvisio?LangSetCMS=en',
     skiEmbed: 'https://winter.intermaps.com/tarvisio?ctrlZoom=true&lang=en&show=slopes',
     skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381024',
@@ -74,14 +74,14 @@ export const resorts = [
 export const cavePhoto = { file: 'cave-del-predil.jpg', width: 960, height: 720, alt: 'Cave del Predil pri vstupe do obce', author: 'ЭЯMДИИФ БIFFI', source: 'https://commons.wikimedia.org/wiki/File:Cave_del_Predil_-_panoramio.jpg', license: '3.0' };
 
 export const days = [
-  ['2027-02-05', 'Pi 5. 2.', 'Cesta a príchod', 'Odchod zo Žiliny a Bratislavy, ubytovanie a prvý nákup.'],
-  ['2027-02-06', 'So 6. 2.', 'Sella Nevea', 'Prvý deň na lyžiach. Vyzdvihnutie skipasov alebo výstroja.'],
-  ['2027-02-07', 'Ne 7. 2.', 'Tarvisio', 'Nástup z Camporossa a lyžovanie v okolí Monte Lussari.'],
-  ['2027-02-08', 'Po 8. 2.', 'Sella Nevea', 'Druhý deň v stredisku pod Caninom.'],
-  ['2027-02-09', 'Ut 9. 2.', 'Tarvisio', 'Lyžovanie v časti Tarvisio podľa otvorených tratí.'],
-  ['2027-02-10', 'St 10. 2.', 'Sneh rozhodne', 'Piaty lyžiarsky deň v stredisku s lepšími podmienkami.'],
+  ['2027-02-05', 'Pi 5. 2.', 'Cesta a príchod', 'Žilina a Bratislava → Cave del Predil. Ubytovanie a nákup.'],
+  ['2027-02-06', 'So 6. 2.', 'Sella Nevea', 'Vyzdvihnutie skipasov alebo výstroja.'],
+  ['2027-02-07', 'Ne 7. 2.', 'Tarvisio', 'Nástup z Camporossa smerom na Monte Lussari.'],
+  ['2027-02-08', 'Po 8. 2.', 'Sella Nevea', ''],
+  ['2027-02-09', 'Ut 9. 2.', 'Tarvisio', 'Výber podľa otvorených tratí.'],
+  ['2027-02-10', 'St 10. 2.', 'Stredisko podľa podmienok', ''],
   ['2027-02-11', 'Št 11. 2.', 'Rezerva alebo výlet', 'Jazero Predil, baňa Raibl, jazerá Fusine alebo lyžovanie navyše.'],
-  ['2027-02-12', 'Pi 12. 2.', 'Návrat domov', 'Odovzdať ubytovanie, naložiť autá a vyraziť na Slovensko.'],
+  ['2027-02-12', 'Pi 12. 2.', 'Návrat domov', 'Odovzdanie ubytovania a cesta na Slovensko.'],
 ];
 
 export const mealOptions = {

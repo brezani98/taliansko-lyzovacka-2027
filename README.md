@@ -12,7 +12,7 @@ Jedálniček číta denný plán z `mealSchedule`. Každý dátum obsahuje raňa
 
 Bod dojazdu je [Julian Alps Apartment](https://maps.app.goo.gl/bes7eHENCKLuN2hP6). Google Maps a Apple Mapy otvárajú trasu zo zvoleného mesta a Waze naviguje z aktuálnej polohy na tie isté súradnice. Kalkulačka používa februárové tarify PromoTurismoFVG pre [jednodňové](https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/giornalieri-non-residenti) a [viacdňové skipasy](https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/plurigiornalieri).
 
-Úvodná fotografia je ilustračná panoráma zasnežených Julských Álp vytvorená pomocou ImageGen. Ak ju nahradí vlastná fotka, odporúčaný pomer je 3:2 a rozlíšenie aspoň 1536 × 1024 px. Fotografia je v `public/assets/julske-alpy.jpg`. Formát WebP na podstránkach drží nízku veľkosť súborov. Pre vizuál balenia je k dispozícii aj PNG. Obrázky vznikli v ImageGen zo zadaní na výstroj pripravenú pri okne, skupinovú večeru s cestovinami, účtenky s kalkulačkou a rannú upravenú zjazdovku. Písma Funnel Display a Funnel Sans sú pribalené s licenciami OFL.
+Ilustračné fotografie na podstránkach vznikli v ImageGen a sú vo formáte WebP. Písma Funnel Display a Funnel Sans sú pribalené s licenciami OFL.
 
 ## Zdroje máp a počasia
 

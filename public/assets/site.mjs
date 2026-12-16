@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261216-camera-slider';
+const assetVersion = '20261216-countdown';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -133,11 +133,11 @@ async function accountScreen(root) {
     password.autocomplete = registering ? 'new-password' : 'current-password';
     password.placeholder = registering ? 'Aspoň 8 znakov' : '';
     $('[data-account-form-title]', start).textContent = registering
-      ? 'Vytvor si konto'
-      : 'Prihlás sa do konta';
+      ? 'Registrácia'
+      : 'Prihlásenie';
     $('[data-account-submit]', create).textContent = registering ? 'Vytvoriť konto' : 'Prihlásiť sa';
     switchMode.dataset.mode = mode;
-    switchMode.textContent = registering ? 'Už konto máš? Prihlás sa.' : 'Ešte nemáš konto? Zaregistruj sa.';
+    switchMode.textContent = registering ? 'Už mám konto' : 'Vytvoriť konto';
   }
 
   async function submit(event, path, method, success) {
@@ -172,7 +172,7 @@ async function accountScreen(root) {
     const credential = token;
     saveToken('');
     show(null);
-    message(status, 'Konto je odhlásené na tomto zariadení.');
+    message(status, 'Odhlásené.');
     setAccountMode('login');
     create.elements.name.focus();
     try { await api('/sessions', { method: 'DELETE', credential }); } catch { /* The browser no longer holds the session. */ }
@@ -249,7 +249,8 @@ async function packingScreen(root) {
     document.addEventListener('trip-content-change', ({ detail }) => { if (detail.kind === 'packing') initializeInputs(); });
     $('.progress-wrap', summary).hidden = false;
     initializeInputs();
-    message(messageNode, 'Tvoj osobný zoznam.');
+    $('[data-packing-sign-in]', summary).hidden = true;
+    message(messageNode, '');
   } catch (error) {
     if (error.status === 401) saveToken('');
     message(messageNode, error.message, true);
