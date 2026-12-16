@@ -10,15 +10,15 @@ Termín, čas odchodu, ubytovanie, program a zoznam na balenie sa upravujú v `s
 
 Jedálniček číta denný plán z `mealSchedule`. Každý dátum obsahuje raňajky a skorú večeru. Prázdny text sa zobrazí ako „Upresníme“. Fotografie apartmánu vlož do `public/assets/` a do `trip.stay.photos` pridaj pri každej položke `file`, `alt`, `width` a `height`.
 
-Bod dojazdu je [Julian Alps Apartment](https://maps.app.goo.gl/bes7eHENCKLuN2hP6). Google Maps a Apple Mapy otvárajú trasu zo zvoleného mesta a Waze naviguje z aktuálnej polohy na tie isté súradnice. Kalkulačka používa februárové tarify PromoTurismoFVG pre [jednodňové](https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/giornalieri-non-residenti) a [viacdňové skipasy](https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/plurigiornalieri).
+Navigácia v časti **Mapa** používa súradnice apartmánu a dolných nástupov v Sella Nevea a Camporosse. Android dostáva odkaz `geo:`, iOS odkaz na systémovú navigáciu a ostatné zariadenia webový odkaz na trasu.
 
 Ilustračné fotografie na podstránkach vznikli v ImageGen a sú vo formáte WebP. Písma Funnel Display a Funnel Sans sú pribalené s licenciami OFL.
 
 ## Zdroje máp a počasia
 
-- Predpoveď dodáva [Open-Meteo](https://open-meteo.com/). Web zobrazuje najbližších osem dní pre vybrané nadmorské výšky. Časové osi kamier načítavajú najviac šesť záberov z [Panomax](https://2665.panomax.com/) pre Canin a z [archívu Tourispo](https://www.tourispo.com/webcam/tarvis--monte-lussari-friuli-venezia-giulia-6270-.htm) pre Monte Lussari. Pri nedostupnom archíve načítajú [aktuálnu snímku Arpa FVG](https://www.meteo.fvg.it/webcam_img.php).
-- Mapy zjazdoviek a PDF v pôvodnom rozlíšení pochádzajú od PromoTurismoFVG. [Sella Nevea](https://www.turismofvg.it/proxyvfs.axd/null/r381023) a [Tarvisio](https://www.turismofvg.it/proxyvfs.axd/null/r381024).
-- Interaktívna mapa skupiny používa Leaflet a podklad OpenStreetMap. `public/assets/strediska.geojson` je výrez z datasetov [OpenSkiData](https://www.openskidata.org/#license) pod licenciou ODbL. Trate uvádzajú ich zachytené vedenie, stav lanoviek a zjazdoviek je na oficiálnej skimap. Mapa oblasti používa základný podklad Mapy.com a odkazy na jednotlivé strediská otvárajú ich zimné mapy.
+- Predpoveď dodáva [Open-Meteo](https://open-meteo.com/). Web zobrazuje osem dní alebo 24 hodín pre vybranú stanicu. Časové osi kamier načítavajú najviac šesť záberov z [Panomax](https://2665.panomax.com/) pre Canin a z [archívu Tourispo](https://www.tourispo.com/webcam/tarvis--monte-lussari-friuli-venezia-giulia-6270-.htm) pre Monte Lussari. Pri nedostupnom archíve načítajú [aktuálnu snímku Arpa FVG](https://www.meteo.fvg.it/webcam_img.php).
+- Statické náhľady `public/assets/piste-*.jpg` sú vykreslené z originálnych máp PromoTurismoFVG. Celé PDF sa otvára priamo od poskytovateľa. [Sella Nevea](https://www.turismofvg.it/proxyvfs.axd/null/r381023) a [Tarvisio](https://www.turismofvg.it/proxyvfs.axd/null/r381024).
+- Interaktívna mapa skupiny používa Leaflet a podklad OpenStreetMap. `public/assets/strediska.geojson` je výrez z datasetov [OpenSkiData](https://www.openskidata.org/#license) pod licenciou ODbL. Trate uvádzajú ich zachytené vedenie, stav lanoviek a zjazdoviek je na oficiálnej skimap.
 - Ak má projekt [verejný kľúč Mapy.com s obmedzením na doménu](https://developer.mapy.com/rest-api-mapy-cz/how-to-start/), vlož ho do GitHub Actions Variables ako `MAPY_API_KEY`, aby aj mapa skupiny používala dlaždice Mapy.com.
 - Fotografie z pôvodnej verzie ostávajú v repozitári. [Sella Nevea](https://commons.wikimedia.org/wiki/File:Tarvisio_Sella_Nevea_mit_J%C3%B4f_di_Montasio_10032015_0529.jpg) od Johanna Jaritza a [Monte Lussari](https://commons.wikimedia.org/wiki/File:Monte_Lussari_con_neve_20170205.jpg) od Lidia.costalonga sú pod CC BY-SA 4.0. [Cave del Predil](https://commons.wikimedia.org/wiki/File:Cave_del_Predil_-_panoramio.jpg) od ЭЯMДИИФ БIFFI je pod CC BY-SA 3.0.
 

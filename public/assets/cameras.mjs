@@ -131,7 +131,7 @@ export function cameraTimeline(card) {
   }
 
   async function refresh() {
-    if (document.hidden || refreshing || Date.now() - lastAttempt < 60000) return;
+    if (document.hidden || card.hidden || refreshing || Date.now() - lastAttempt < 60000) return;
     lastAttempt = Date.now();
     refreshing = true;
     try {
@@ -158,4 +158,5 @@ export function cameraTimeline(card) {
   refresh();
   setInterval(refresh, refreshInterval);
   document.addEventListener('visibilitychange', refresh);
+  return refresh;
 }

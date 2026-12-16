@@ -42,12 +42,13 @@ export const skiRates = {
 export const resorts = [
   {
     name: 'Sella Nevea', id: 'sella-nevea', place: 'Piazzale Slovenia, Sella Nevea',
-    feature: 'Pod masívom Canin', coordinates: [46.38742, 13.4727],
+    feature: 'Pod masívom Canin', coordinates: [46.38742, 13.47317],
     photo: { file: 'sella-nevea.jpg', width: 960, height: 662, alt: 'Zasnežená dolina pri Sella Nevea s masívom Jôf di Montasio', author: 'Johann Jaritz', source: 'https://commons.wikimedia.org/wiki/File:Tarvisio_Sella_Nevea_mit_J%C3%B4f_di_Montasio_10032015_0529.jpg', license: '4.0' },
     description: 'Lanovka z Piazzale Slovenia k chate Rifugio Celso Gilberti. Návrat po Canin Turistica, cvičná zóna pri dolnej stanici.',
     map: 'https://www.turismofvg.it/it/montagna365/sella-nevea/ski-map-sella-nevea',
     skiEmbed: 'https://winter.intermaps.com/sella_nevea?ctrlZoom=true&lang=en&show=slopes&zoomCalculationMode=fit',
     skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381023',
+    skiImage: { file: 'piste-sella-nevea.jpg', width: 3400, height: 2075 },
     weather: 'https://www.bergfex.com/sella-nevea/wetter/prognose/',
     cameraImage: 'https://www.meteo.fvg.it/webcam/img/ext/sella_nevea_canin_arrivo_funivia.webp',
     cameraArchive: { provider: 'panomax', id: 1984 },
@@ -56,12 +57,13 @@ export const resorts = [
   },
   {
     name: 'Tarvisio', id: 'tarvisio', place: 'Telecabina Monte Lussari, Camporosso',
-    feature: 'Monte Lussari a Di Prampero', coordinates: [46.497, 13.5222],
+    feature: 'Monte Lussari a Di Prampero', coordinates: [46.5065, 13.53464],
     photo: { file: 'tarvisio.jpg', width: 960, height: 540, alt: 'Zasnežená horská osada na Monte Lussari nad Tarvisiom', author: 'Lidia.costalonga', source: 'https://commons.wikimedia.org/wiki/File:Monte_Lussari_con_neve_20170205.jpg', license: '4.0' },
     description: 'Nástup z Tarvisia alebo Camporossa. Z Monte Lussari vedie náročný zjazd Di Prampero. Ľahšie trate sú dole pri Tarvisiu.',
     map: 'https://www.turismofvg.it/en/mountain365/tarvisio/ski-map-tarvisio?LangSetCMS=en',
     skiEmbed: 'https://winter.intermaps.com/tarvisio?ctrlZoom=true&lang=en&show=slopes',
     skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381024',
+    skiImage: { file: 'piste-tarvisio.jpg', width: 3169, height: 3400 },
     weather: 'https://www.bergfex.com/tarvisio/wetter/prognose/',
     cameraImage: 'https://www.meteo.fvg.it/webcam/img/ext/monte_lussari_santuario.webp',
     cameraArchive: { provider: 'tourispo', id: 12848 },
@@ -70,6 +72,11 @@ export const resorts = [
     forecastPoint: [46.4800, 13.5228, 1790],
   },
 ];
+
+export const apresSki = {
+  id: 'apreski', resort: 'sella-nevea', name: 'apreskii pre Maťu', place: 'Bar Funivia',
+  coordinates: [46.3870485, 13.4730724],
+};
 
 export const cavePhoto = { file: 'cave-del-predil.jpg', width: 960, height: 720, alt: 'Cave del Predil pri vstupe do obce', author: 'ЭЯMДИИФ БIFFI', source: 'https://commons.wikimedia.org/wiki/File:Cave_del_Predil_-_panoramio.jpg', license: '3.0' };
 

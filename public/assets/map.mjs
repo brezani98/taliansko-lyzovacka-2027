@@ -14,6 +14,38 @@ function getPosition() {
   }));
 }
 
+export function mapPage() {
+  const buttons = [...document.querySelectorAll('[data-piste-select]')];
+  const maps = [...document.querySelectorAll('[data-piste-map]')];
+  function showPiste(id) {
+    for (const map of maps) map.hidden = map.dataset.pisteMap !== id;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.pisteSelect === id));
+  }
+  function showLinkedPiste() {
+    const linked = maps.find((map) => `#${map.id}` === location.hash);
+    if (!linked) return false;
+    showPiste(linked.dataset.pisteMap);
+    requestAnimationFrame(() => {
+      const top = linked.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top - $('.site-header').offsetHeight - 16);
+    });
+    return true;
+  }
+  $('[data-piste-switch]').hidden = false;
+  for (const button of buttons) button.addEventListener('click', () => showPiste(button.dataset.pisteSelect));
+  if (!showLinkedPiste()) showPiste(maps[0].dataset.pisteMap);
+  window.addEventListener('hashchange', showLinkedPiste);
+
+  const { userAgent, platform, maxTouchPoints } = navigator;
+  const android = /Android/i.test(userAgent);
+  const appleMobile = /iPhone|iPad|iPod/i.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1);
+  for (const link of document.querySelectorAll('[data-destination]')) {
+    const { destination, destinationName } = link.dataset;
+    if (android) link.href = `geo:${destination}?q=${encodeURIComponent(`${destination} (${destinationName})`)}`;
+    else if (appleMobile) link.href = `https://maps.apple.com/directions?${new URLSearchParams({ destination, mode: 'driving' })}`;
+  }
+}
+
 export function groupMap(root, { api, token, hasBackend, message }) {
   const mapNode = $('[data-map-canvas]', root);
   const mapStatus = $('[data-tile-status]', root);
@@ -22,8 +54,7 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   const controls = $('[data-map-controls]', root);
   const toggle = $('[data-location-toggle]', root);
   const people = $('[data-positions]', root);
-  const resorts = JSON.parse(root.dataset.resorts);
-  const stay = root.dataset.stay.split(',').map(Number);
+  const places = JSON.parse(root.dataset.places);
   const views = [...root.querySelectorAll('[data-view]')];
   const L = window.L;
   if (!L) {
@@ -80,33 +111,40 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   } else showPistes();
   monitorTiles();
 
-  const bounds = L.latLngBounds([stay, ...resorts.map(({ coordinates }) => coordinates)]);
+  const bounds = L.latLngBounds(places.map(({ coordinates }) => coordinates));
   const showArea = () => map.fitBounds(bounds, { padding: [32, 38] });
-  const places = [...resorts, { id: 'stay', name: root.dataset.stayName, coordinates: stay }];
-  const markers = new Map(places.map(({ id, name, coordinates }) => {
+  const markers = new Map(places.map(({ id, name, coordinates, place }) => {
+    const kind = id === 'stay' || id === 'apreski' ? ` ${id}-pin` : '';
+    const popup = nameLabel(name);
+    if (id === 'apreski') popup.append(document.createElement('br'), document.createTextNode(place));
     const marker = L.marker(coordinates, {
-      icon: L.divIcon({ className: id === 'stay' ? 'map-pin stay-pin' : 'map-pin', iconSize: [25, 30], iconAnchor: [12, 28] }),
+      icon: L.divIcon({ className: `map-pin${kind}`, iconSize: [25, 30], iconAnchor: [12, 28] }),
       title: name,
       alt: name,
+      zIndexOffset: id === 'apreski' ? -30 : 0,
     }).bindTooltip(nameLabel(id === 'stay' ? 'Ubytovanie' : name), {
-      permanent: true, direction: 'top', offset: [0, -27], className: 'map-pin-label',
-    }).bindPopup(nameLabel(name), { offset: [0, -24] }).addTo(map);
+      permanent: id !== 'apreski', direction: 'top', offset: [0, -27], className: 'map-pin-label',
+    }).bindPopup(popup, { offset: [0, -24] }).addTo(map);
     return [id, marker];
   }));
   showArea();
-  for (const button of views) {
-    button.addEventListener('click', () => {
-      views.forEach((view) => view.setAttribute('aria-pressed', String(view === button)));
-      const marker = markers.get(button.dataset.view);
-      if (!marker) {
-        map.closePopup();
-        showArea();
-        return;
-      }
-      map.setView(marker.getLatLng(), 14, { animate: false });
-      marker.openPopup();
-    });
+  function showPlace(id) {
+    views.forEach((view) => view.setAttribute('aria-pressed', String(view.dataset.view === id)));
+    const marker = markers.get(id);
+    if (!marker) {
+      map.closePopup();
+      showArea();
+      return;
+    }
+    map.setView(marker.getLatLng(), id === 'apreski' ? 17 : 14, { animate: false });
+    marker.openPopup();
   }
+  function showLinkedPlace() {
+    if (location.hash === '#apreski') showPlace('apreski');
+  }
+  for (const button of views) button.addEventListener('click', () => showPlace(button.dataset.view));
+  window.addEventListener('hashchange', showLinkedPlace);
+  showLinkedPlace();
   const liveMarkers = L.layerGroup().addTo(map);
 
   let code = '';

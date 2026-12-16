@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261216-countdown';
+const assetVersion = '20261216-weather-map';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -206,26 +206,30 @@ async function packingScreen(root) {
   const messageNode = $('[data-packing-message]', summary);
   const progress = $('progress', summary);
   const checkboxes = () => [...root.querySelectorAll('input[type="checkbox"]')];
+  let completed;
   function updateProgress() {
     const all = checkboxes();
     const count = all.filter((input) => input.checked).length;
     progress.max = all.length;
     progress.value = count;
-    $('[data-progress-label]', summary).textContent = `${count} / ${all.length} hotových`;
+    $('[data-progress-label]', summary).textContent = `${completed ? count : '—'} / ${all.length}`;
   }
-  if (!apiBase) { message(messageNode, offline, true); return; }
-  if (!token) return;
-  try {
-    const { items } = await api('/packing');
-    const completed = new Set(items);
-    function initializeInputs() {
+  function initializeInputs() {
+    if (completed) {
       for (const input of checkboxes()) {
         if (input.hasAttribute('aria-busy')) continue;
         input.checked = completed.has(input.value);
         input.disabled = false;
       }
-      updateProgress();
     }
+    updateProgress();
+  }
+  document.addEventListener('trip-content-change', ({ detail }) => { if (detail.kind === 'packing') initializeInputs(); });
+  if (!apiBase) { message(messageNode, offline, true); return; }
+  if (!token) return;
+  try {
+    const { items } = await api('/packing');
+    completed = new Set(items);
     root.addEventListener('change', async ({ target: input }) => {
       if (!input.matches('input[type="checkbox"]')) return;
       const checked = input.checked;
@@ -246,8 +250,7 @@ async function packingScreen(root) {
         input.removeAttribute('aria-busy');
       }
     });
-    document.addEventListener('trip-content-change', ({ detail }) => { if (detail.kind === 'packing') initializeInputs(); });
-    $('.progress-wrap', summary).hidden = false;
+    progress.hidden = false;
     initializeInputs();
     $('[data-packing-sign-in]', summary).hidden = true;
     message(messageNode, '');
@@ -423,8 +426,6 @@ function budgetScreen(root) {
 
 appearanceControls();
 if ($('[data-departure]')) countdown($('[data-departure]'));
-if ($('[data-camera]')) import(`./cameras.mjs?v=${assetVersion}`).then(({ cameraTimeline }) =>
-  document.querySelectorAll('[data-camera]').forEach(cameraTimeline));
 if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
@@ -435,10 +436,10 @@ if ($('[data-gear]')) import('./group-plan.mjs').then(({ gear }) =>
   gear($('[data-gear]'), { api, token, hasBackend: Boolean(apiBase), message }));
 if ($('[data-group-map]')) {
   const root = $('[data-group-map]');
-  const initMap = async () => {
-    const { groupMap } = await import('./map.mjs');
-    groupMap(root, { api, token, hasBackend: Boolean(apiBase), message });
-  };
-  if (document.readyState === 'complete') initMap();
-  else window.addEventListener('load', initMap, { once: true });
+  import(`./map.mjs?v=${assetVersion}`).then(({ mapPage, groupMap }) => {
+    mapPage();
+    const initMap = () => groupMap(root, { api, token, hasBackend: Boolean(apiBase), message });
+    if (window.L || document.readyState === 'complete') initMap();
+    else window.addEventListener('load', initMap, { once: true });
+  });
 }

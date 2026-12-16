@@ -1,3 +1,5 @@
+import { cameraTimeline } from './cameras.mjs';
+
 const measurement = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 1 });
 
 const conditions = new Map([
@@ -20,73 +22,132 @@ const element = (tag, text, css = '') => {
   return node;
 };
 
+const localHour = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
+});
+const currentHour = () => `${localHour.format().replace(' ', 'T')}:00`;
+
+function forecastCard(forecast, index, hourly) {
+  const date = forecast.time[index];
+  const item = element('li', '', 'forecast-day');
+  const time = element('time', hourly ? date.slice(11, 16) : dateLabel(date));
+  time.dateTime = date;
+  if (hourly) time.append(element('small', dateLabel(date.slice(0, 10))));
+  item.append(time);
+  if (!Number.isFinite(forecast.weather_code?.[index])) {
+    item.append(element('span', 'Zatiaľ bez predpovede', 'weather-unavailable'));
+    return item;
+  }
+
+  const [description, style, icon] = conditions.get(forecast.weather_code[index]) ?? ['Premenlivé', 'cloud', '☁️'];
+  const condition = element('span', '', `weather-condition weather-${style}`);
+  const symbol = element('span', icon, 'weather-icon');
+  symbol.setAttribute('aria-hidden', 'true');
+  condition.append(symbol, document.createTextNode(description));
+  const min = forecast.temperature_2m_min?.[index];
+  const max = forecast.temperature_2m_max?.[index];
+  const temperature = forecast.temperature_2m?.[index];
+  const snow = hourly ? forecast.snowfall?.[index] : forecast.snowfall_sum?.[index];
+  const wind = hourly ? forecast.wind_gusts_10m?.[index] : forecast.wind_gusts_10m_max?.[index];
+  item.append(condition);
+  if (hourly && Number.isFinite(temperature)) item.append(element('strong', `${Math.round(temperature)} °C`));
+  if (!hourly && Number.isFinite(min) && Number.isFinite(max)) item.append(element('strong', `${Math.round(min)}° / ${Math.round(max)}°`));
+  if (Number.isFinite(snow)) item.append(element('small', `Sneh ${measurement.format(snow)} cm`));
+  if (Number.isFinite(wind)) item.append(element('small', `Nárazy ${Math.round(wind)} km/h`));
+  return item;
+}
+
 export async function weatherForecast(root) {
-  const resorts = JSON.parse(root.dataset.points);
-  const locationButtons = [...root.querySelectorAll('[data-weather-location]')];
+  const points = JSON.parse(root.dataset.points);
+  const locations = [...root.querySelectorAll('[data-weather-location]')];
+  const stations = [...root.querySelectorAll('[data-weather-station]')];
+  const periods = [...root.querySelectorAll('[data-weather-period]')];
+  const cameraSection = root.querySelector('.weather-cameras');
+  const cameras = [...cameraSection.querySelectorAll('[data-camera]')];
   const target = root.querySelector('[data-forecast-days]');
   const status = root.querySelector('[data-forecast-status]');
-  let selectedLocation = locationButtons[0]?.dataset.weatherLocation;
-  let model = [];
+  const stationControl = root.querySelector('[data-weather-stations]');
+  const activeCameras = new Map();
+  let selectedLocation = locations[0].dataset.weatherLocation;
+  let selectedStation = 'lower';
+  let period = 'daily';
+  let model;
   let failed = false;
 
   function render() {
-    locationButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.weatherLocation === selectedLocation)));
-    const availableDays = model[0]?.daily?.time ?? [];
-    const dates = availableDays.slice(0, 8);
+    const available = points.filter(({ locationId }) => locationId === selectedLocation);
+    stationControl.hidden = available.length < 2;
+    const point = available.find(({ station }) => station === selectedStation) ?? available[0];
+    const hourly = period === 'hourly';
+    const forecast = model?.[points.indexOf(point)]?.[period];
+    const now = currentHour();
+    const start = hourly ? forecast?.time.findIndex((time) => time >= now) : 0;
+    const length = start >= 0 ? Math.min(hourly ? 24 : 8, (forecast?.time.length ?? 0) - start) : 0;
+    status.textContent = failed || (model && !length) ? 'Predpoveď je nedostupná.' : length ? '' : 'Načítavam predpoveď…';
+    status.toggleAttribute('data-error', failed);
     target.replaceChildren();
-    status.textContent = failed ? 'Predpoveď sa nepodarilo načítať.' : dates.length ? '' : 'Načítavam predpoveď…';
-    for (const [resortIndex, point] of resorts.entries()) {
-      if (point.locationId !== selectedLocation || !dates.length) continue;
-      const daily = model[resortIndex]?.daily;
-      const resort = element('section', '', 'forecast-resort');
-      const heading = element('h3', `${point.name} · ${point.forecastPoint[2]} m`);
-      const list = element('ol', '', 'forecast-strip');
-      list.tabIndex = 0;
-      list.setAttribute('aria-label', `Predpoveď po dňoch, ${point.name}`);
-      for (const date of dates) {
-        const index = daily?.time.indexOf(date) ?? -1;
-        const item = element('li', '', 'forecast-day');
-        const time = element('time', dateLabel(date));
-        time.dateTime = date;
-        item.append(time);
-        if (index >= 0 && Number.isFinite(daily.weather_code[index])) {
-          const [description, style, icon] = conditions.get(daily.weather_code[index]) ?? ['Premenlivé', 'cloud', '☁️'];
-          const min = daily.temperature_2m_min[index];
-          const max = daily.temperature_2m_max[index];
-          const snow = daily.snowfall_sum[index];
-          const wind = daily.wind_gusts_10m_max[index];
-          const condition = element('span', '', `weather-condition weather-${style}`);
-          const symbol = element('span', icon, 'weather-icon');
-          symbol.setAttribute('aria-hidden', 'true');
-          condition.append(symbol, document.createTextNode(description));
-          item.append(condition);
-          item.append(element('strong', Number.isFinite(min) && Number.isFinite(max) ? `${Math.round(min)}° / ${Math.round(max)}°` : 'Bez teploty'));
-          if (Number.isFinite(snow)) item.append(element('small', `Sneh ${measurement.format(snow)} cm`));
-          if (Number.isFinite(wind)) item.append(element('small', `Nárazy ${Math.round(wind)} km/h`));
-        } else item.append(element('span', 'Zatiaľ bez predpovede', 'weather-unavailable'));
-        list.append(item);
-      }
-      resort.append(heading, list);
-      target.append(resort);
+    if (!length) return;
+
+    const heading = element('h3', `${point.name} · ${point.forecastPoint[2]} m`);
+    const list = element('ol', '', 'forecast-strip');
+    list.tabIndex = 0;
+    list.setAttribute('aria-label', hourly ? 'Predpoveď na 24 hodín' : 'Predpoveď na 8 dní');
+    for (let index = start; index < start + length; index++) {
+      list.append(forecastCard(forecast, index, hourly));
     }
+    const section = element('section', '', 'forecast-resort');
+    section.append(heading, list);
+    target.append(section);
   }
 
-  for (const button of locationButtons) button.addEventListener('click', () => {
-    selectedLocation = button.dataset.weatherLocation;
+  function selectLocation(id) {
+    selectedLocation = id;
+    locations.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.weatherLocation === id)));
+    const selected = cameras.find((camera) => camera.dataset.camera === id);
+    cameraSection.hidden = !selected;
+    for (const camera of cameras) camera.hidden = camera !== selected;
+    if (selected) {
+      if (!activeCameras.has(selected)) activeCameras.set(selected, cameraTimeline(selected));
+      else activeCameras.get(selected)();
+    }
+    render();
+  }
+
+  function selectLinkedCamera() {
+    const linked = cameras.find((camera) => `#${camera.id}` === location.hash);
+    if (linked) selectLocation(linked.dataset.camera);
+    return Boolean(linked);
+  }
+
+  for (const button of locations) button.addEventListener('click', () => selectLocation(button.dataset.weatherLocation));
+  for (const button of stations) button.addEventListener('click', () => {
+    selectedStation = button.dataset.weatherStation;
+    stations.forEach((station) => station.setAttribute('aria-pressed', String(station === button)));
     render();
   });
+  for (const button of periods) button.addEventListener('click', () => {
+    period = button.dataset.weatherPeriod;
+    periods.forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
+    render();
+  });
+  if (!selectLinkedCamera()) selectLocation(selectedLocation);
+  window.addEventListener('hashchange', selectLinkedCamera);
+
   const query = new URLSearchParams({
-    latitude: resorts.map(({ forecastPoint }) => forecastPoint[0]).join(','),
-    longitude: resorts.map(({ forecastPoint }) => forecastPoint[1]).join(','),
-    elevation: resorts.map(({ forecastPoint }) => forecastPoint[2]).join(','),
+    latitude: points.map(({ forecastPoint }) => forecastPoint[0]).join(','),
+    longitude: points.map(({ forecastPoint }) => forecastPoint[1]).join(','),
+    elevation: points.map(({ forecastPoint }) => forecastPoint[2]).join(','),
     timezone: 'Europe/Rome', forecast_days: '8',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max',
+    hourly: 'weather_code,temperature_2m,snowfall,wind_gusts_10m',
   });
   try {
     const response = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error('Predpoveď je nedostupná.');
-    model = await response.json();
-    if (!Array.isArray(model) || !model.every(({ daily }) => Array.isArray(daily?.time))) throw new Error('Chybné údaje predpovede.');
-  } catch { failed = true; model = []; }
+    const data = await response.json();
+    if (!Array.isArray(data) || data.length !== points.length || !data.every(({ daily, hourly }) =>
+      Array.isArray(daily?.time) && Array.isArray(hourly?.time))) throw new Error('Chybné údaje predpovede.');
+    model = data;
+  } catch { failed = true; }
   render();
 }

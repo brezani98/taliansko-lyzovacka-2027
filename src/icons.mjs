@@ -4,6 +4,7 @@ const paths = {
   house: '<path d="m2 11 10-8 10 8M5 10v10h14V10m-9 10v-6h4v6"/>',
   map: '<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/>',
   pin: '<path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',
+  navigation: '<path d="m21 3-7 18-3-8-8-3 18-7Z"/>',
   food: '<path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m13 0V3c-3 1-5 4-5 7v3h5"/>',
   cloud: '<path d="M5 18a4 4 0 1 1 1-7.9 6 6 0 0 1 11.6 1A3.5 3.5 0 1 1 18 18H5Z"/>',
   camera: '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>',
