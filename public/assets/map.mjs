@@ -24,14 +24,18 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   const people = $('[data-positions]', root);
   const resorts = JSON.parse(root.dataset.resorts);
   const stay = root.dataset.stay.split(',').map(Number);
+  const views = [...root.querySelectorAll('[data-view]')];
   const L = window.L;
   if (!L) {
     mapStatus.hidden = false;
     mapNode.hidden = true;
+    views.forEach((button) => { button.disabled = true; });
     return;
   }
 
-  const map = L.map(mapNode, { scrollWheelZoom: false, maxZoom: 18, minZoom: 7 });
+  const map = L.map(mapNode, { scrollWheelZoom: false, fadeAnimation: false, maxZoom: 18, minZoom: 7 });
+  map.zoomControl.getContainer().querySelector('.leaflet-control-zoom-in').setAttribute('aria-label', 'Priblížiť mapu');
+  map.zoomControl.getContainer().querySelector('.leaflet-control-zoom-out').setAttribute('aria-label', 'Vzdialiť mapu');
   const mapyKey = $('meta[name="mapy-api-key"]').content;
   const osmCopyright = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: osmCopyright });
@@ -77,13 +81,32 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   monitorTiles();
 
   const bounds = L.latLngBounds([stay, ...resorts.map(({ coordinates }) => coordinates)]);
-  map.fitBounds(bounds, { padding: [36, 34] });
-  for (const { id, name, coordinates } of [...resorts, { name: root.dataset.stayName, coordinates: stay }]) {
-    L.circleMarker(coordinates, { radius: 6, className: 'resort-dot', color: getComputedStyle(root).getPropertyValue('--color-ink').trim() })
-      .bindTooltip(nameLabel(name), { direction: 'top', offset: [0, -6] }).addTo(map);
-    if (id) $(`[data-view="${id}"]`, root).addEventListener('click', () => map.setView(coordinates, 14));
+  const showArea = () => map.fitBounds(bounds, { padding: [32, 38] });
+  const places = [...resorts, { id: 'stay', name: root.dataset.stayName, coordinates: stay }];
+  const markers = new Map(places.map(({ id, name, coordinates }) => {
+    const marker = L.marker(coordinates, {
+      icon: L.divIcon({ className: id === 'stay' ? 'map-pin stay-pin' : 'map-pin', iconSize: [25, 30], iconAnchor: [12, 28] }),
+      title: name,
+      alt: name,
+    }).bindTooltip(nameLabel(id === 'stay' ? 'Ubytovanie' : name), {
+      permanent: true, direction: 'top', offset: [0, -27], className: 'map-pin-label',
+    }).bindPopup(nameLabel(name), { offset: [0, -24] }).addTo(map);
+    return [id, marker];
+  }));
+  showArea();
+  for (const button of views) {
+    button.addEventListener('click', () => {
+      views.forEach((view) => view.setAttribute('aria-pressed', String(view === button)));
+      const marker = markers.get(button.dataset.view);
+      if (!marker) {
+        map.closePopup();
+        showArea();
+        return;
+      }
+      map.setView(marker.getLatLng(), 14, { animate: false });
+      marker.openPopup();
+    });
   }
-  $('[data-view="all"]', root).addEventListener('click', () => map.fitBounds(bounds, { padding: [36, 34] }));
   const liveMarkers = L.layerGroup().addTo(map);
 
   let code = '';

@@ -8,6 +8,7 @@ export const trip = {
     latitude: 46.4439468,
     longitude: 13.5729148,
     map: 'https://maps.app.goo.gl/bes7eHENCKLuN2hP6',
+    photos: [],
   },
   checkIn: '',
   checkOut: '',
@@ -48,8 +49,8 @@ export const resorts = [
     skiEmbed: 'https://winter.intermaps.com/sella_nevea?ctrlZoom=true&lang=en&show=slopes&zoomCalculationMode=fit',
     skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381023',
     weather: 'https://www.bergfex.com/sella-nevea/wetter/prognose/',
-    camera: 'https://www.bergfex.com/sella-nevea/webcams/',
-    cameraEmbed: 'https://2665.panomax.com/', cameraPage: 'https://2665.panomax.com/', cameraLabel: 'Panoráma pri hornej stanici Canin',
+    cameraImage: 'https://www.meteo.fvg.it/webcam/img/ext/sella_nevea_canin_arrivo_funivia.webp',
+    cameraPage: 'https://2665.panomax.com/', cameraLabel: 'Horná stanica Canin',
     forecastPoint: [46.3717, 13.4613, 1850],
   },
   {
@@ -61,10 +62,9 @@ export const resorts = [
     skiEmbed: 'https://winter.intermaps.com/tarvisio?ctrlZoom=true&lang=en&show=slopes',
     skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381024',
     weather: 'https://www.bergfex.com/tarvisio/wetter/prognose/',
-    camera: 'https://www.bergfex.com/tarvisio/webcams/',
-    cameraEmbed: 'https://couchtourist.com/embed/cam/82979/', cameraPage: 'https://couchtourist.com/cams/italy/friuli-venezia-giulia/monte-lussari-sanctuary/',
-    cameraLabel: 'Výhľad na svätyňu na Monte Lussari',
-    cameraArchive: 'https://www.youtube.com/watch?v=gZ_HZ7HoQvY',
+    cameraImage: 'https://www.meteo.fvg.it/webcam/img/ext/monte_lussari_santuario.webp',
+    cameraPage: 'https://webtv.feratel.com/webtv/?design=v4&t=1&cam=6270',
+    cameraLabel: 'Svätyňa na Monte Lussari',
     forecastPoint: [46.4800, 13.5228, 1790],
   },
 ];
@@ -96,6 +96,18 @@ export const mealOptions = {
     ['pork', 'Trhané bravčové mäso'],
     ['pizza', 'Pizza v Tarvisiu'],
   ],
+};
+
+// Each date contains breakfast and early dinner. An empty value is still to be decided.
+export const mealSchedule = {
+  '2027-02-05': ['', 'Zeleninová polievka a pečivo'],
+  '2027-02-06': ['', 'Pečené kura'],
+  '2027-02-07': ['', 'Tortily s kuracinou a zeleninou'],
+  '2027-02-08': ['', 'Trhané bravčové mäso'],
+  '2027-02-09': ['', 'Pizza v Tarvisiu je zatiaľ možnosť'],
+  '2027-02-10': ['', 'Zeleninová polievka alebo pečené kura'],
+  '2027-02-11': ['', 'Náhradný termín na pizzu v Tarvisiu'],
+  '2027-02-12': ['', 'Upresníme podľa času návratu'],
 };
 
 export const sharedGear = [

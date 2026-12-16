@@ -1,11 +1,11 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261214-6';
+const assetVersion = '20261216-winter';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
 const isLocal = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-const apiBase = savedApi || (isLocal && location.protocol === 'http:' ? location.origin : '');
+const apiBase = isLocal && location.protocol === 'http:' ? location.origin : savedApi;
 const offline = 'Spoločné ukladanie zatiaľ nie je pripojené.';
 const euros = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
 const digits = new Intl.NumberFormat('sk-SK', { useGrouping: false, minimumIntegerDigits: 2 });
@@ -99,48 +99,48 @@ function countdown(root) {
   tick();
 }
 
-const linkIcons = new Map([['/informacie/', '↗'], ['/program/', '▤'], ['/strava/', '◉'], ['/mapa/', '⌖'], ['/strediska/', '❄'], ['/kamery/', '◉'], ['/pocasie/', '☁'], ['/balenie/', '✓'], ['/ubytovanie/', '⌂'], ['/konto/', '●']]);
-for (const link of document.querySelectorAll('a')) {
-  if (link.querySelector('[aria-hidden="true"]')) continue;
-  const path = new URL(link.href, location.href).pathname;
-  const icon = linkIcons.get(path.replace(/\/$/, '/'));
-  if (!icon || !link.textContent.trim()) continue;
-  const mark = document.createElement('span'); mark.className = 'link-icon'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = icon;
-  link.prepend(mark);
-}
-
-function prism(canvas) {
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  const palette = getComputedStyle(canvas);
-  const colors = ['--prism-cool', '--prism-white', '--prism-aqua', '--prism-warm']
-    .map((name) => palette.getPropertyValue(name).trim());
-  function draw() {
-    const { width, height } = canvas.getBoundingClientRect();
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    context.scale(ratio, ratio);
-    context.globalCompositeOperation = 'screen';
-    const vx = width * 0.41;
-    const vy = height * 0.98;
-    for (const [index, color] of colors.entries()) {
-      const spread = index * width * 0.065;
-      const beam = context.createLinearGradient(vx, vy, width, height * 0.61);
-      beam.addColorStop(0, 'transparent');
-      beam.addColorStop(0.39, color);
-      beam.addColorStop(1, 'transparent');
-      context.globalAlpha = [0.2, 0.27, 0.17, 0.2][index];
-      context.fillStyle = beam;
-      context.beginPath();
-      context.moveTo(vx + spread * 0.28, vy);
-      context.lineTo(width, height * 0.58 + spread);
-      context.lineTo(width, height * 0.625 + spread);
-      context.closePath();
-      context.fill();
-    }
+const menus = [...document.querySelectorAll('[data-nav-menu]')];
+document.addEventListener('click', (event) => {
+  for (const menu of menus) {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
   }
-  new ResizeObserver(draw).observe(canvas);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  for (const menu of menus) {
+    if (!menu.open) continue;
+    menu.open = false;
+    $('summary', menu).focus();
+  }
+});
+
+function cameraSnapshots(card) {
+  const image = $('img', card);
+  const error = $('[data-camera-error]', card);
+  const source = new URL(image.src);
+  function show(available) {
+    image.hidden = !available;
+    error.hidden = available;
+  }
+  image.addEventListener('load', () => show(true));
+  image.addEventListener('error', () => show(false));
+  if (image.complete) show(Boolean(image.naturalWidth));
+
+  // Decode the new photo before replacing the current one.
+  async function refresh() {
+    if (document.hidden) return;
+    source.searchParams.set('refresh', String(Math.floor(Date.now() / 300000)));
+    const next = new Image();
+    next.src = source.href;
+    try {
+      await next.decode();
+      image.src = next.src;
+    } catch { show(false); }
+  }
+  setInterval(refresh, 300000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh();
+  });
 }
 
 async function accountScreen(root) {
@@ -168,8 +168,8 @@ async function accountScreen(root) {
     password.autocomplete = registering ? 'new-password' : 'current-password';
     password.placeholder = registering ? 'Aspoň 8 znakov' : '';
     $('[data-account-form-title]', start).textContent = registering
-      ? 'Nie si registrovaný na tento parádny výlet? Tak neváhaj!'
-      : 'Vitaj späť! Prihlás sa do svojho konta.';
+      ? 'Vytvor si konto'
+      : 'Prihlás sa do konta';
     $('[data-account-submit]', create).textContent = registering ? 'Vytvoriť konto' : 'Prihlásiť sa';
     switchMode.dataset.mode = mode;
     switchMode.textContent = registering ? 'Už konto máš? Prihlás sa.' : 'Ešte nemáš konto? Zaregistruj sa.';
@@ -457,18 +457,15 @@ function budgetScreen(root) {
 
 appearanceControls();
 if ($('[data-departure]')) countdown($('[data-departure]'));
-if ($('.light')) prism($('.light'));
+document.querySelectorAll('[data-camera]').forEach(cameraSnapshots);
 if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('[data-budget]')) budgetScreen($('[data-budget]'));
 if (apiBase && $('[data-shared-scope]')) import('./shared-content.mjs').then(({ sharedContent }) => sharedContent({ api, token, message }));
 if ($('[data-forecast]')) import(`./weather.mjs?v=${assetVersion}`).then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));
-if ($('[data-meals]') || $('[data-gear]')) import('./group-plan.mjs').then(({ meals, gear }) => {
-  const options = { api, token, hasBackend: Boolean(apiBase), message };
-  if ($('[data-meals]')) meals($('[data-meals]'), options);
-  if ($('[data-gear]')) gear($('[data-gear]'), options);
-});
+if ($('[data-gear]')) import('./group-plan.mjs').then(({ gear }) =>
+  gear($('[data-gear]'), { api, token, hasBackend: Boolean(apiBase), message }));
 if ($('[data-group-map]')) {
   const root = $('[data-group-map]');
   const initMap = async () => {
