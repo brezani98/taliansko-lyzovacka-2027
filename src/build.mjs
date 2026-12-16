@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261216-weather-map';
+const assetVersion = '20261216-weather-map-2';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -172,7 +172,8 @@ const weather = () => `${intro('Počasie', 'cloud')}
           <button class="button button-secondary" data-weather-period="hourly" type="button" aria-pressed="false">Hodinová</button>
         </div>
       </div>
-      <p class="note" data-forecast-status role="status">Načítavam predpoveď…</p><div data-forecast-days></div>
+      <p class="note" data-forecast-status role="status">Načítavam predpoveď…</p>
+      <button class="plain-button" type="button" data-forecast-retry hidden>Skúsiť znova</button><div data-forecast-days></div>
       <p class="attribution">${external('https://open-meteo.com/', 'Open-Meteo')} · ${external('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}</p>
       <noscript><p>Predpoveď potrebuje JavaScript.</p></noscript>
       ${sharedFooter('weather-forecast')}

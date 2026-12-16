@@ -66,6 +66,7 @@ export async function weatherForecast(root) {
   const cameras = [...cameraSection.querySelectorAll('[data-camera]')];
   const target = root.querySelector('[data-forecast-days]');
   const status = root.querySelector('[data-forecast-status]');
+  const retry = root.querySelector('[data-forecast-retry]');
   const stationControl = root.querySelector('[data-weather-stations]');
   const activeCameras = new Map();
   let selectedLocation = locations[0].dataset.weatherLocation;
@@ -80,11 +81,12 @@ export async function weatherForecast(root) {
     const point = available.find(({ station }) => station === selectedStation) ?? available[0];
     const hourly = period === 'hourly';
     const forecast = model?.[points.indexOf(point)]?.[period];
-    const now = currentHour();
+    const now = hourly ? currentHour() : '';
     const start = hourly ? forecast?.time.findIndex((time) => time >= now) : 0;
     const length = start >= 0 ? Math.min(hourly ? 24 : 8, (forecast?.time.length ?? 0) - start) : 0;
     status.textContent = failed || (model && !length) ? 'Predpoveď je nedostupná.' : length ? '' : 'Načítavam predpoveď…';
     status.toggleAttribute('data-error', failed);
+    retry.hidden = !failed;
     target.replaceChildren();
     if (!length) return;
 
@@ -141,13 +143,19 @@ export async function weatherForecast(root) {
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max',
     hourly: 'weather_code,temperature_2m,snowfall,wind_gusts_10m',
   });
-  try {
-    const response = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error('Predpoveď je nedostupná.');
-    const data = await response.json();
-    if (!Array.isArray(data) || data.length !== points.length || !data.every(({ daily, hourly }) =>
-      Array.isArray(daily?.time) && Array.isArray(hourly?.time))) throw new Error('Chybné údaje predpovede.');
-    model = data;
-  } catch { failed = true; }
-  render();
+  async function loadForecast() {
+    failed = false;
+    render();
+    try {
+      const response = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error('Predpoveď je nedostupná.');
+      const data = await response.json();
+      if (!Array.isArray(data) || data.length !== points.length || !data.every(({ daily, hourly }) =>
+        Array.isArray(daily?.time) && Array.isArray(hourly?.time))) throw new Error('Chybné údaje predpovede.');
+      model = data;
+    } catch { failed = true; }
+    render();
+  }
+  retry.addEventListener('click', loadForecast);
+  await loadForecast();
 }
