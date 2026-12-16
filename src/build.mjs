@@ -1,7 +1,6 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { apresSki, days, mealSchedule, packing, resorts, sharedGear, sources, trip } from './trip.mjs';
-import { sharedScopes } from './shared-scopes.mjs';
 import { icon } from './icons.mjs';
 
 const out = new URL('../dist/', import.meta.url);
@@ -15,7 +14,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261216-weather-map-2';
+const assetVersion = '20261216-packing-lists';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -43,15 +42,13 @@ function photograph(root, { file, alt, width, height }, priority = false) {
   return `<figure class="photo"><img src="${root}assets/${escape(file)}" width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></figure>`;
 }
 const intro = (title, visual, actions = '', subtitle = '') => `<header class="page-intro container"><div class="intro-card${typeof visual === 'object' ? ' with-photo' : ''}"><div class="intro-copy"><h1>${title}</h1>${subtitle ? `<p class="lead">${subtitle}</p>` : ''}${actions ? `<div class="actions">${actions}</div>` : ''}</div>${typeof visual === 'object' ? photograph('../', visual, true) : `<span class="intro-symbol">${icon(visual)}</span>`}</div></header>`;
-const shared = (scope) => scope ? ` data-shared-scope="${scope}" data-shared-kind="${sharedScopes.get(scope)}"` : '';
-const sharedFooter = (scope) => scope ? `<div class="shared-foot"><ul class="shared-list" data-shared-list hidden></ul><button class="plain-button shared-add" type="button" data-shared-add hidden>Pridať položku</button></div>` : '';
-const section = (title, body, id = '', scope = '', hideTitle = false) => `<section class="container content-section"${id ? ` id="${id}"` : ''}${shared(scope)}><h2${hideTitle ? ' class="visually-hidden"' : ''}>${title}</h2>${body}${sharedFooter(scope)}</section>`;
-const editable = (id, tag, body, label = 'Text', css = '') => `<${tag} data-shared-field="base-${id}" data-field-label="${escape(label)}"${css ? ` class="${css}"` : ''}>${escape(body)}</${tag}>`;
+const section = (title, body, id = '', hideTitle = false) => `<section class="container content-section"${id ? ` id="${id}"` : ''}><h2${hideTitle ? ' class="visually-hidden"' : ''}>${title}</h2>${body}</section>`;
+const text = (tag, body, css = '') => `<${tag}${css ? ` class="${css}"` : ''}>${escape(body)}</${tag}>`;
 const panel = (title, content) => `<article class="panel"><h3>${title}</h3>${content}</article>`;
 const dayIcon = (index) => index === 0 || index === 7 ? 'car' : index === 6 ? 'map' : 'mountain';
 const longDay = new Intl.DateTimeFormat('sk-SK', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const formattedDay = (date) => longDay.format(new Date(date));
-const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, label, name, desc], index) => `<li><span class="tile-icon">${icon(dayIcon(index))}</span><div class="schedule-entry"><time datetime="${date}">${formattedDay(date)}</time>${editable(`${date}-title`, 'h3', name, `Názov programu ${label}`)}${editable(`${date}-plan`, 'p', desc, `Program ${label}`)}</div></li>`).join('')}</ol>`;
+const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , name, desc], index) => `<li><span class="tile-icon">${icon(dayIcon(index))}</span><div class="schedule-entry"><time datetime="${date}">${formattedDay(date)}</time>${text('h3', name)}${text('p', desc)}</div></li>`).join('')}</ol>`;
 const note = (body) => `<p class="note">${body}</p>`;
 const labels = ['dní', 'hodín', 'minút', 'sekúnd'];
 const navIcons = { info: 'info', program: 'calendar', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map' };
@@ -81,29 +78,29 @@ const home = () => `
 
 const info = () => `${intro('Informácie', 'info')}
   ${section('Termín a cieľ', `<dl class="facts"><div><dt>Pobyt</dt><dd>${trip.dates}</dd></div><div><dt>Ubytovanie</dt><dd>${local('../ubytovanie/', 'Julian Alps Apartment · Cave del Predil')}</dd></div></dl>`, 'termin')}
-  ${section('Cesta autom', `<div class="actions">${local('../mapa/#navigacia', `${icon('navigation')} Navigácia`, 'button')}</div>`, 'cesta', 'info-travel')}
+  ${section('Cesta autom', `<div class="actions">${local('../mapa/#navigacia', `${icon('navigation')} Navigácia`, 'button')}</div>`, 'cesta')}
   ${section('Čo vybaviť vopred', `<ul class="prose-list">
     <li>${external(sources.vignette, 'Rakúska diaľničná známka')}. Desaťdňová od 5. 2. pokryje aj návrat 12. 2. Skontroluj EČV a platnosť. ${external(sources.tolls, 'Pravidlá')}</li>
     <li>${external(sources.slovakia, 'Slovenská elektronická známka')} podľa zvolenej trasy.</li>
     <li>Cestovné poistenie so zimnými športmi. Na talianskych zjazdovkách platí povinnosť mať poistenie zodpovednosti a vhodnú prilbu. ${external(sources.rules, 'Pravidlá na svahu')}</li>
-    <li>${editable('winter-car', 'span', 'Zimná výbava auta, reťaze a miesto na výstroj.', 'Zimná výbava auta')}</li>
-  </ul><div class="actions">${action('info', 'packing', 'Balenie a úlohy', true)}</div>`, '', 'info-ready')}`;
+    <li>${text('span', 'Zimná výbava auta, reťaze a miesto na výstroj.')}</li>
+  </ul><div class="actions">${action('info', 'packing', 'Balenie a úlohy', true)}</div>`, '')}`;
 
 const stay = () => `${intro(trip.stay.name, 'house', local('../mapa/#navigacia', `${icon('navigation')} Navigácia`, 'button') + local('#izby', 'Izby', 'button button-secondary'), trip.village)}
-  ${section('Kapacita', `<dl class="stay-facts"><div><dt>Kapacita</dt><dd>10 + 2</dd><small>lôžok a prísteliek</small></div><div><dt>Terasa</dt><dd>27 m²</dd></div><div><dt>Toalety</dt><dd>2</dd></div></dl>`, 'kapacita', 'info-stay', true)}
-  ${section('Príchod a odchod', `<dl class="facts"><div><dt>Príchod</dt><dd>${trip.checkIn || 'Upresníme'}</dd></div><div><dt>Odovzdanie</dt><dd>${trip.checkOut || 'Upresníme'}</dd></div></dl>`, 'poloha', 'info-travel')}
+  ${section('Kapacita', `<dl class="stay-facts"><div><dt>Kapacita</dt><dd>10 + 2</dd><small>lôžok a prísteliek</small></div><div><dt>Terasa</dt><dd>27 m²</dd></div><div><dt>Toalety</dt><dd>2</dd></div></dl>`, 'kapacita', true)}
+  ${section('Príchod a odchod', `<dl class="facts"><div><dt>Príchod</dt><dd>${trip.checkIn || 'Upresníme'}</dd></div><div><dt>Odovzdanie</dt><dd>${trip.checkOut || 'Upresníme'}</dd></div></dl>`, 'poloha')}
   ${section('Spálne a obývacia izba', `<div class="stay-rooms">${[
     ['Hlavná spálňa', 'Manželská posteľ a dve samostatné postele (200 × 80 cm).', 'Písací stôl so stoličkou a skriňa.'],
     ['Druhá spálňa', 'Manželská posteľ a dve samostatné postele (200 × 80 cm).', 'Skriňa.'],
     ['Obývacia izba', 'Rozkladací gauč (145 cm) a dve prístelky (200 × 80 cm).', 'TV s Disney+ a O2 TV.'],
-  ].map(([title, beds, extras]) => panel(title, `<p class="feature">${beds}</p><p>${extras}</p>`)).join('')}</div>`, 'izby', 'info-stay')}
-  ${section('Vybavenie', `<div class="columns stay-feature"><article class="panel"><h3>Kuchyňa</h3><p>Chladnička, mikrovlnka, umývačka a stôl pre 10 ľudí.</p><p>Dolce Gusto, moka kanvica, rýchlovarná kanvica a toastovač. Kapsule si prines.</p></article><article class="panel"><h3>Kúpeľňa a ostatné</h3><p>Sprcha, uteráky, toaletné potreby, fén, práčka, sušička a sušiak na lyžiarky.</p><p>Wi-Fi, spoločenské hry a parkovanie. Domáce zvieratá nie sú povolené.</p></article></div>`, 'vybavenie', 'info-stay')}
-  ${section('Terasa', '<div class="panel"><p>Gril a sedenie pre 10 až 12 ľudí.</p></div>', 'terasa', 'info-stay')}
+  ].map(([title, beds, extras]) => panel(title, `<p class="feature">${beds}</p><p>${extras}</p>`)).join('')}</div>`, 'izby')}
+  ${section('Vybavenie', `<div class="columns stay-feature"><article class="panel"><h3>Kuchyňa</h3><p>Chladnička, mikrovlnka, umývačka a stôl pre 10 ľudí.</p><p>Dolce Gusto, moka kanvica, rýchlovarná kanvica a toastovač. Kapsule si prines.</p></article><article class="panel"><h3>Kúpeľňa a ostatné</h3><p>Sprcha, uteráky, toaletné potreby, fén, práčka, sušička a sušiak na lyžiarky.</p><p>Wi-Fi, spoločenské hry a parkovanie. Domáce zvieratá nie sú povolené.</p></article></div>`, 'vybavenie')}
+  ${section('Terasa', '<div class="panel"><p>Gril a sedenie pre 10 až 12 ľudí.</p></div>', 'terasa')}
   ${trip.stay.photos.length ? section('Fotografie apartmánu', `<div class="stay-gallery">${trip.stay.photos.map((photo) => photograph('../', photo)).join('')}</div>`, 'fotografie') : ''}`;
 
 const program = () => `${intro('Program', 'calendar')}
-  ${section('Plán po dňoch', rowDays(days) + editable('flexibility', 'p', 'Poradie lyžiarskych dní závisí od počasia a prevádzky lanoviek.', 'Poznámka k programu', 'note'), '', 'program-days', true)}
-  ${section('Počasie a výlety', `<div class="actions">${action('program', 'weather', 'Predpoveď')}${local('../mapa/#vylety', 'Výlety', 'button button-secondary')}</div>`, '', 'program-changes', true)}`;
+  ${section('Plán po dňoch', rowDays(days) + text('p', 'Poradie lyžiarskych dní závisí od počasia a prevádzky lanoviek.', 'note'), '', true)}
+  ${section('Počasie a výlety', `<div class="actions">${action('program', 'weather', 'Predpoveď')}${local('../mapa/#vylety', 'Výlety', 'button button-secondary')}</div>`, '', true)}`;
 
 const pisteMaps = () => section('Mapy zjazdoviek', `<div data-piste-maps>
   <div class="segmented-control" role="group" aria-label="Mapa strediska" data-piste-switch hidden>${resorts.map((r, index) => `<button type="button" class="button button-secondary" data-piste-select="${r.id}" aria-controls="${r.id}-mapa" aria-pressed="${index === 0}">${r.name}</button>`).join('')}</div>
@@ -114,15 +111,15 @@ const pisteMaps = () => section('Mapy zjazdoviek', `<div data-piste-maps>
     </figure>
     <div class="actions">${external(r.skiPdf, 'PDF v plnej kvalite', 'button button-secondary')}${external(r.skiEmbed, `${icon('external')} Interaktívna mapa`, 'button')}${external(r.map, 'Stav tratí')}</div>
   </article>`).join('')}
-</div>`, 'zjazdovky', 'resorts-maps');
+</div>`, 'zjazdovky');
 
-const resortDetails = () => `${section('Strediská', `<div class="columns">${resorts.map((r) => `<article class="panel resort-detail" id="${r.id}"><h3>${r.name}</h3>${editable(`${r.id}-feature`, 'p', r.feature, `Popis ${r.name}`, 'feature')}${editable(`${r.id}-details`, 'p', r.description, `Informácie o ${r.name}`)}<div class="actions">${local(`#${r.id}-mapa`, 'Mapa zjazdoviek', 'button button-secondary')}</div></article>`).join('')}</div>${note(`Viacdňový skipas platí v oboch areáloch na po sebe idúce dni. ${external(sources.skipass, 'Cenník 2026/27')} a ${external(sources.calendar, 'zimný kalendár')}.`)}`, '', 'resorts-ski')}
+const resortDetails = () => `${section('Strediská', `<div class="columns">${resorts.map((r) => `<article class="panel resort-detail" id="${r.id}"><h3>${r.name}</h3>${text('p', r.feature, 'feature')}${text('p', r.description)}<div class="actions">${local(`#${r.id}-mapa`, 'Mapa zjazdoviek', 'button button-secondary')}</div></article>`).join('')}</div>${note(`Viacdňový skipas platí v oboch areáloch na po sebe idúce dni. ${external(sources.skipass, 'Cenník 2026/27')} a ${external(sources.calendar, 'zimný kalendár')}.`)}`, '')}
   ${section('Výlety', `<div class="columns">
-    ${panel('Lago del Predil', editable('predil', 'p', 'Prechádzka pri jazere podľa stavu chodníkov.', 'Lago del Predil') + external(sources.lake, 'Informácie o jazere'))}
-    ${panel('Baňa Raibl', editable('raibl', 'p', 'Prehliadky bývalej bane v Cave del Predil.', 'Baňa Raibl') + external(sources.mine, 'Otváracie hodiny'))}
-    ${panel('Jazerá Fusine', editable('fusine', 'p', 'Dve ľadovcové jazerá pri Tarvisiu. Over zimný prístup a parkovanie.', 'Jazerá Fusine') + external(sources.fusine, 'Informácie o jazerách'))}
-    ${panel('Monte Lussari', editable('lussari', 'p', 'Kabínková lanovka z Camporossa aj pre peších.', 'Monte Lussari') + external(sources.lussari, 'Informácie o výlete'))}
-  </div>`, 'vylety', 'resorts-trips')}`;
+    ${panel('Lago del Predil', text('p', 'Prechádzka pri jazere podľa stavu chodníkov.') + external(sources.lake, 'Informácie o jazere'))}
+    ${panel('Baňa Raibl', text('p', 'Prehliadky bývalej bane v Cave del Predil.') + external(sources.mine, 'Otváracie hodiny'))}
+    ${panel('Jazerá Fusine', text('p', 'Dve ľadovcové jazerá pri Tarvisiu. Over zimný prístup a parkovanie.') + external(sources.fusine, 'Informácie o jazerách'))}
+    ${panel('Monte Lussari', text('p', 'Kabínková lanovka z Camporossa aj pre peších.') + external(sources.lussari, 'Informácie o výlete'))}
+  </div>`, 'vylety')}`;
 
 const weatherLocations = [
   { id: 'sella-nevea', name: 'Sella Nevea', points: [
@@ -159,8 +156,8 @@ const cameraCard = (r, index) => `<article class="camera-card" id="kamera-${r.id
 const weather = () => `${intro('Počasie', 'cloud')}
   <div class="container content-section weather-layout" data-forecast data-points="${escape(JSON.stringify(weatherLocations.flatMap((location) => location.points.map((point) => ({ ...point, locationId: location.id })))))}">
     <div class="segmented-control" role="group" aria-label="Lokalita">${weatherLocations.map(({ id, name }, index) => `<button class="button button-secondary" data-weather-location="${id}" type="button" aria-pressed="${index === 0}">${name}</button>`).join('')}</div>
-    <section class="weather-cameras" id="kamery"${shared('weather-cameras')}>${resorts.map(cameraCard).join('')}${sharedFooter('weather-cameras')}</section>
-    <section class="weather-forecast"${shared('weather-forecast')}>
+    <section class="weather-cameras" id="kamery">${resorts.map(cameraCard).join('')}</section>
+    <section class="weather-forecast">
       <h2>Predpoveď počasia</h2>
       <div class="weather-options">
         <div class="segmented-control" role="group" aria-label="Stanica" data-weather-stations>
@@ -176,7 +173,6 @@ const weather = () => `${intro('Počasie', 'cloud')}
       <button class="plain-button" type="button" data-forecast-retry hidden>Skúsiť znova</button><div data-forecast-days></div>
       <p class="attribution">${external('https://open-meteo.com/', 'Open-Meteo')} · ${external('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}</p>
       <noscript><p>Predpoveď potrebuje JavaScript.</p></noscript>
-      ${sharedFooter('weather-forecast')}
     </section>
   </div>`;
 
@@ -189,25 +185,45 @@ const food = () => `${intro('Predbežný jedálniček', foodPhoto)}
     </dl></li>`;
   }).join('')}</ol>`, 'jedalnicek', '', true)}
   ${section('Občerstvenie', `<div class="columns">
-    ${panel('Na svah', editable('slope', 'p', 'Tyčinky, sladkosti, energetické nápoje, voda a čaj.', 'Do batoha na svah'))}
-    ${panel('Na ubytovanie', editable('stay', 'p', 'Chipsy, chrumky, nealko, Jägermeister, gin s tonikom a pivo.', 'Na ubytovanie'))}
-  </div>`, '', 'food-snacks')}
+    ${panel('Na svah', text('p', 'Tyčinky, sladkosti, energetické nápoje, voda a čaj.'))}
+    ${panel('Na ubytovanie', text('p', 'Chipsy, chrumky, nealko, Jägermeister, gin s tonikom a pivo.'))}
+  </div>`, '')}
   ${section('Spoločný nákup', `<div class="columns">
     ${panel('Nákup po ceste', external(place('supermarket Tarvisio, Italy'), 'Potraviny v Tarvisiu'))}
-    ${panel('Dohoda pred odchodom', editable('shopping', 'p', 'Rozdeľme si nákup a varenie. Alergie a diéty riešme súkromne.', 'Dohoda o nákupe') + local('../balenie/#spolocne-veci', 'Spoločné veci', 'text-link'))}
-  </div>`, '', 'food-shopping')}`;
+    ${panel('Dohoda pred odchodom', text('p', 'Rozdeľme si nákup a varenie. Alergie a diéty riešme súkromne.') + local('../balenie/#spolocne-veci', 'Spoločné veci', 'text-link'))}
+  </div>`, '')}`;
 
 const packingTotal = packing.reduce((total, [, items]) => total + items.length, 0);
+const addListButton = (group, label) => `<button type="button" class="icon-button list-add" data-list-add aria-label="${label}" aria-controls="${group}-entry" aria-expanded="false" hidden>${icon('plus')}</button>`;
+const addListForm = (group) => `<form id="${group}-entry" class="list-entry" data-list-form hidden>
+  <label>Názov položky<input name="title" maxlength="160" required></label>
+  <div class="actions"><button type="submit" class="button">Pridať</button><button type="button" class="button button-secondary" data-list-cancel>Zrušiť</button></div>
+  <p class="note" role="status" data-list-feedback></p>
+</form>`;
 const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
   <div class="container packing-summary" data-packing-summary>
     <div class="progress-wrap"><label for="packing-progress">Vybavené <strong data-progress-label>— / ${packingTotal}</strong></label><progress id="packing-progress" value="0" max="${packingTotal}" hidden></progress></div>
     <a class="button" href="${hrefFor('packing', 'account')}" data-packing-sign-in>Prihlásiť sa na odškrtávanie</a><p class="note" data-packing-message role="status"></p>
   </div>
-  <div class="container columns packing-columns" data-packing>${packing.map(([title, items], index) => {
-    const scope = ['packing-ready', 'packing-equipment', 'packing-clothes', 'packing-meds'][index];
-    return `<section class="panel"${shared(scope)}><h2>${title}</h2><ul class="checklist" data-shared-target>${items.map(([id, label, url]) => `<li><label><input type="checkbox" value="${id}" disabled>${editable(id, 'span', label, 'Položka na balenie')}</label>${url ? external(url, 'Odkaz', 'item-link') : ''}</li>`).join('')}</ul>${sharedFooter(scope)}</section>`;
-  }).join('')}</div>
-  ${section('Spoločné veci', `<div data-gear><p class="note" data-gear-status role="status">Načítavam zoznam…</p><p data-gear-login hidden>${local('../konto/', 'Prihlásiť sa', 'text-link')}</p><ul class="gear-list" data-shared-target>${sharedGear.map(([id, title]) => `<li data-gear-item="${id}">${editable(id, 'strong', title, 'Spoločná vec')}<span data-gear-person>Voľné</span><button class="button button-secondary" type="button" data-gear-action hidden>Prinesiem</button></li>`).join('')}</ul></div>`, 'spolocne-veci', 'packing-gear')}`;
+  <div class="container columns packing-columns" data-packing>
+    <section class="panel packing-personal" data-personal hidden>
+      <div class="list-title"><h2>Osobné položky</h2>${addListButton('personal', 'Pridať osobnú položku')}</div>
+      ${addListForm('personal')}
+      <p class="note" data-personal-empty>Zatiaľ bez vlastných položiek.</p>
+      <ul class="checklist" data-personal-items hidden></ul>
+    </section>
+    ${packing.map(([title, items], index) => {
+      const scope = ['packing-ready', 'packing-equipment', 'packing-clothes', 'packing-meds'][index];
+      return `<section class="panel"><h2>${title}</h2><ul class="checklist" data-packing-group="${scope}">${items.map(([id, label, url]) => `<li><label><input type="checkbox" value="${id}" disabled>${text('span', label)}</label>${url ? external(url, 'Odkaz', 'item-link') : ''}</li>`).join('')}</ul></section>`;
+    }).join('')}
+  </div>
+  <section class="container content-section" id="spolocne-veci" data-gear>
+    <div class="list-title"><h2>Spoločné veci</h2>${addListButton('gear', 'Pridať spoločnú vec')}</div>
+    ${addListForm('gear')}
+    <p class="note" data-gear-status role="status">Načítavam zoznam…</p>
+    <p data-gear-login hidden>${local('../konto/', 'Prihlásiť sa', 'text-link')}</p>
+    <ul class="gear-list" data-gear-items>${sharedGear.map(([id, title]) => `<li data-gear-item="${id}">${text('strong', title)}<span data-gear-person>Voľné</span><button class="button button-secondary" type="button" data-gear-action hidden>Prinesiem</button></li>`).join('')}</ul>
+  </section>`;
 
 const accountFields = (create) => `<label>Meno alebo prezývka<input name="name" minlength="2" maxlength="32" autocomplete="username" required></label><label>Heslo<input name="password" type="password" ${create ? 'minlength="8" ' : ''}maxlength="128" autocomplete="${create ? 'new-password' : 'current-password'}" required${create ? ' placeholder="Aspoň 8 znakov"' : ''}></label>`;
 const account = () => `${intro('Konto', 'profile')}
@@ -248,12 +264,11 @@ const map = () => `${intro('Mapa a strediská', 'map', local('#navigacia', `${ic
       <noscript><p>Na interaktívnu mapu povoľ JavaScript.</p></noscript>
     </section>
     <aside class="map-sidebar">
-    <section class="panel group-panel" id="skupina"${shared('map-group')}><h2>Mapa skupiny</h2><p>Polohu vidia iba prihlásení s kódom skupiny, kým máš stránku zobrazenú.</p>
+    <section class="panel group-panel" id="skupina"><h2>Mapa skupiny</h2><p>Polohu vidia iba prihlásení s kódom skupiny, kým máš stránku zobrazenú.</p>
       <p class="note" data-map-message role="status"></p>
       <p data-map-sign-in hidden>${local('../konto/', 'Prihlásiť sa', 'button button-secondary')}</p>
       <form data-map-join hidden><label>Kód skupiny<input name="code" type="password" maxlength="128" required></label><button class="button" type="submit">Otvoriť mapu skupiny</button></form>
       <div class="group-controls" data-map-controls hidden><button class="button" data-location-toggle type="button">Zdieľať moju polohu</button><button class="plain-button" data-map-leave type="button">Zavrieť mapu skupiny</button><ul class="people-positions" data-positions></ul></div>
-      ${sharedFooter('map-group')}
     </section>
     </aside>
   </div>
@@ -307,7 +322,6 @@ function template(key) {
       </details>
     </div>
   </div></header>
-  ${['home', 'account'].includes(key) ? '' : '<div class="container shared-toolbar" data-shared-toolbar hidden><button type="button" class="button button-secondary" data-shared-toggle aria-pressed="false">Upraviť plán</button><p data-shared-status role="status"></p></div>'}
   <main id="obsah">${content[key]()}</main>
 </body>
 </html>`;

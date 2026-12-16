@@ -26,13 +26,15 @@ Ilustračné fotografie na podstránkach vznikli v ImageGen a sú vo formáte We
 
 GitHub Pages publikuje statické stránky na [brezani98.github.io/taliansko-lyzovacka-2027](https://brezani98.github.io/taliansko-lyzovacka-2027/). V nastaveniach **Pages** je zdrojom **GitHub Actions**. Pracovný postup zostaví web pri zmene vetvy `main` alebo po manuálnom spustení v **Actions**.
 
-Konto, zoznam balenia, spoločný plán a živé polohy používajú Cloudflare Workers a D1. Vyžadujú Cloudflare účet s prístupom k nasadeniu Workers a D1.
+Konto, zoznam balenia, spoločné veci a živé polohy používajú Cloudflare Workers a D1. Vyžadujú Cloudflare účet s prístupom k nasadeniu Workers a D1.
 
 1. Cez Wrangler vytvor databázu príkazom `wrangler d1 create taliansko-lyzovacka-2027`.
 2. Skopíruj `wrangler.example.toml` do `wrangler.toml`, doplň ID databázy a podľa domény uprav `FRONTEND_ORIGIN`. Pri GitHub Pages je to `https://brezani98.github.io`, bez cesty názvu repozitára.
 3. Použi `wrangler d1 migrations apply DB --remote` a `wrangler deploy`. Cez `wrangler secret put` nastav náhodné tajomstvá `SIGNUP_SALT` a `PASSWORD_PEPPER` a neverejný `TRIP_MAP_CODE`, ktorý dostane skupina. Hodnoty patria iba na server. Zachovaj rovnaký `PASSWORD_PEPPER`, aby existujúce heslá fungovali aj po nasadení novej verzie.
 4. V nastaveniach repozitára **Secrets and variables → Actions → Variables** ulož verejnú HTTPS URL Workera ako `TRIP_API_URL`. Znova spusti **GitHub Pages** a over `/api/health` na Worker URL.
 
-Konto používa meno a heslo bez e-mailu. Po prihlásení tlačidlo **Upraviť plán** sprístupní editovateľné texty v príslušných sekciách. Nové veci na balenie sa dajú odškrtnúť a pri spoločných veciach sa dá zapísať, kto ich prinesie. Osobné odškrtnutie balenia ostáva súkromné.
+Konto používa meno a heslo bez e-mailu. V časti **Balenie a úlohy** môže prihlásený používateľ pridať položku do vlastného zoznamu alebo pridať spoločnú vec. Osobné položky a odškrtnutie vidí iba vlastník konta. Spoločné veci aj priradenia vidia všetci návštevníci. Obsah ostatných stránok sa mení v zdrojovom kóde.
+
+Pre existujúce nasadenie najprv aplikuj migráciu `0006_personal_packing.sql` príkazom `wrangler d1 migrations apply DB --remote` a potom nasadzuj nový Worker cez `wrangler deploy`. GitHub Pages publikuje samostatne iba webovú časť.
 
 Prístup k živej polohe vyžaduje konto a kód skupiny. Zdieľanie sa zapína tlačidlom a povolením v prehliadači. Server drží len poslednú polohu. Po zatvorení, skrytí stránky alebo zastavení sa poloha odstráni alebo z mapy zmizne do minúty od poslednej aktualizácie. Expirované polohy pravidelne odstraňuje naplánovaná úloha Workera.

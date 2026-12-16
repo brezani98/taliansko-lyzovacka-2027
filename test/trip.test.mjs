@@ -69,28 +69,35 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
   await endpoint('/gear', { method: 'PUT', token: first.token, data: { item: 'speaker', take: false } });
   assert.deepEqual((await endpoint('/gear')).items, []);
 
-  const scope = 'program-days';
-  const proposal = { scope, id: 'base-2027-02-05-plan', title: 'Program', details: 'Skorší príchod', revision: 0 };
-  await endpoint('/content', { method: 'PUT', data: proposal, status: 401 });
-  const initial = await endpoint('/content', { method: 'PUT', token: first.token, data: proposal });
-  assert.equal(initial.revision, 1);
-  const changed = await endpoint('/content', { method: 'PUT', token: second.token, data: { ...initial, details: 'Zmena programu' } });
-  assert.equal(changed.editor, 'Zuzka');
-  await endpoint('/content', { method: 'PUT', token: first.token, data: initial, status: 409 });
-  assert.equal((await endpoint(`/content?scopes=${scope}`)).entries[0].details, 'Zmena programu');
+  const proposal = { scope: 'program-days', id: 'base-2027-02-05-plan', title: 'Program', details: 'Skorší príchod', revision: 0 };
+  await endpoint('/content', { method: 'PUT', data: proposal, status: 405 });
+  await endpoint('/content', { method: 'PUT', token: first.token, data: proposal, status: 405 });
+  assert.deepEqual((await endpoint('/content?scopes=program-days')).entries, []);
 
-  const addition = { id: crypto.randomUUID(), title: 'Náhradné rukavice', details: '', revision: 0 };
-  await endpoint('/content', { method: 'PUT', token: second.token, data: { ...addition, scope: 'packing-equipment' } });
-  await endpoint(`/packing/${addition.id}`, { method: 'PUT', token: first.token, data: { checked: true } });
-  assert.ok((await endpoint('/packing', { token: first.token })).items.includes(addition.id));
+  const personal = { id: crypto.randomUUID(), title: 'Náhradné rukavice' };
+  const createPersonal = { method: 'POST', token: first.token, data: personal, status: 201 };
+  await endpoint('/packing', { method: 'POST', data: personal, status: 401 });
+  assert.deepEqual(await endpoint('/packing', createPersonal), personal);
+  assert.deepEqual(await endpoint('/packing', createPersonal), personal);
+  await endpoint('/packing', { ...createPersonal, token: second.token, status: 409 });
+  assert.deepEqual((await endpoint('/packing', { token: first.token })).personalItems, [personal]);
+  assert.deepEqual((await endpoint('/packing', { token: second.token })).personalItems, []);
+  await endpoint(`/packing/${personal.id}`, { method: 'PUT', token: second.token, data: { checked: true }, status: 404 });
+  await endpoint(`/packing/${personal.id}`, { method: 'PUT', token: first.token, data: { checked: true } });
+  assert.ok((await endpoint('/packing', { token: first.token })).items.includes(personal.id));
   assert.deepEqual((await endpoint('/packing', { token: second.token })).items, []);
+  await endpoint('/packing', { status: 401 });
 
-  const newDish = { ...addition, id: crypto.randomUUID(), scope: 'food-dinner', title: 'Domáce šúľance' };
-  await endpoint('/content', { method: 'PUT', token: first.token, data: newDish });
-  await endpoint('/meals', { method: 'PUT', token: second.token, data: { ...vote, meal: 'dinner', choice: newDish.id } });
-  const newGear = { ...addition, id: crypto.randomUUID(), scope: 'packing-gear', title: 'Predlžovačka' };
-  await endpoint('/content', { method: 'PUT', token: second.token, data: newGear });
+  const newGear = { id: crypto.randomUUID(), title: 'Predlžovačka' };
+  await endpoint('/gear', { method: 'POST', data: newGear, status: 401 });
+  await endpoint('/gear', { method: 'POST', token: second.token, data: newGear, status: 201 });
+  await endpoint('/gear', { method: 'POST', token: second.token, data: newGear, status: 201 });
+  assert.deepEqual((await endpoint('/gear')).customItems, [newGear]);
+  assert.deepEqual((await endpoint('/gear', { token: first.token })).customItems, [newGear]);
+  assert.deepEqual((await endpoint('/content?scopes=packing-gear')).entries.map(({ id }) => id), [newGear.id]);
+  await endpoint('/content', { method: 'PUT', token: second.token, data: { ...newGear, scope: 'packing-gear', revision: 1 }, status: 405 });
   await endpoint('/gear', { method: 'PUT', token: first.token, data: { item: newGear.id, take: true } });
+  assert.ok((await endpoint('/gear')).items.some(({ item }) => item === newGear.id));
 
   const expense = { id: crypto.randomUUID(), label: 'Nákup', cents: 1000, payer: 'Miro', state: 'paid', participants: ['Miro', 'Zuzka'] };
   await endpoint('/expenses', { method: 'POST', token: first.token, data: expense, status: 201 });

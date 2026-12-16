@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261216-weather-map-2';
+const assetVersion = '20261216-packing-lists';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -201,64 +201,6 @@ async function accountScreen(root) {
   }
 }
 
-async function packingScreen(root) {
-  const summary = $('[data-packing-summary]');
-  const messageNode = $('[data-packing-message]', summary);
-  const progress = $('progress', summary);
-  const checkboxes = () => [...root.querySelectorAll('input[type="checkbox"]')];
-  let completed;
-  function updateProgress() {
-    const all = checkboxes();
-    const count = all.filter((input) => input.checked).length;
-    progress.max = all.length;
-    progress.value = count;
-    $('[data-progress-label]', summary).textContent = `${completed ? count : '—'} / ${all.length}`;
-  }
-  function initializeInputs() {
-    if (completed) {
-      for (const input of checkboxes()) {
-        if (input.hasAttribute('aria-busy')) continue;
-        input.checked = completed.has(input.value);
-        input.disabled = false;
-      }
-    }
-    updateProgress();
-  }
-  document.addEventListener('trip-content-change', ({ detail }) => { if (detail.kind === 'packing') initializeInputs(); });
-  if (!apiBase) { message(messageNode, offline, true); return; }
-  if (!token) return;
-  try {
-    const { items } = await api('/packing');
-    completed = new Set(items);
-    root.addEventListener('change', async ({ target: input }) => {
-      if (!input.matches('input[type="checkbox"]')) return;
-      const checked = input.checked;
-      input.setAttribute('aria-busy', 'true');
-      input.disabled = true;
-      updateProgress();
-      try {
-        await api(`/packing/${input.value}`, { method: 'PUT', body: { checked } });
-        if (checked) completed.add(input.value);
-        else completed.delete(input.value);
-        message(messageNode, 'Zoznam je uložený.');
-      } catch (error) {
-        input.checked = !checked;
-        message(messageNode, error.message, true);
-        updateProgress();
-      } finally {
-        input.disabled = false;
-        input.removeAttribute('aria-busy');
-      }
-    });
-    progress.hidden = false;
-    initializeInputs();
-    $('[data-packing-sign-in]', summary).hidden = true;
-    message(messageNode, '');
-  } catch (error) {
-    if (error.status === 401) saveToken('');
-    message(messageNode, error.message, true);
-  }
-}
 
 function estimate(root) {
   const form = $('[data-estimate-form]', root);
@@ -427,13 +369,14 @@ function budgetScreen(root) {
 appearanceControls();
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
-if ($('[data-packing]')) packingScreen($('[data-packing]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('[data-budget]')) budgetScreen($('[data-budget]'));
-if (apiBase && $('[data-shared-scope]')) import('./shared-content.mjs').then(({ sharedContent }) => sharedContent({ api, token, message }));
 if ($('[data-forecast]')) import(`./weather.mjs?v=${assetVersion}`).then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));
-if ($('[data-gear]')) import('./group-plan.mjs').then(({ gear }) =>
-  gear($('[data-gear]'), { api, token, hasBackend: Boolean(apiBase), message }));
+if ($('[data-packing]')) import(`./group-plan.mjs?v=${assetVersion}`).then(({ packing, gear }) => {
+  const options = { api, token, hasBackend: Boolean(apiBase), message, onSessionExpired: () => saveToken('') };
+  packing($('[data-packing]'), options);
+  gear($('[data-gear]'), options);
+});
 if ($('[data-group-map]')) {
   const root = $('[data-group-map]');
   import(`./map.mjs?v=${assetVersion}`).then(({ mapPage, groupMap }) => {
