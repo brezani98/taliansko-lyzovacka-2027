@@ -72,6 +72,135 @@ function packingItem({ id, title }) {
   return row;
 }
 
+function removableRows(root, list, options) {
+  const { api, status, message, restore, onChange } = options;
+  let hiddenItems = new Set();
+  let openRow;
+  let pointer;
+  let suppressedClick;
+  let saving = false;
+
+  function showActions(row) {
+    if (openRow) {
+      $('[data-row-delete]', openRow).hidden = true;
+      $('[data-row-options]', openRow).setAttribute('aria-expanded', 'false');
+    }
+    openRow = row;
+    if (row) {
+      $('[data-row-delete]', row).hidden = false;
+      $('[data-row-options]', row).setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function update() {
+    for (const row of root.querySelectorAll('[data-removable]')) row.hidden = hiddenItems.has(row.dataset.removable);
+    restore.hidden = hiddenItems.size === 0;
+    onChange();
+  }
+
+  function add(row, id, label) {
+    if (row.hasAttribute('data-removable')) return;
+    row.dataset.removable = id;
+    row.hidden = hiddenItems.has(id);
+    const content = document.createElement('div');
+    content.className = 'packing-row-content';
+    content.append(...row.childNodes);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'packing-row-options';
+    toggle.dataset.rowOptions = '';
+    toggle.textContent = '⋯';
+    toggle.setAttribute('aria-label', `Možnosti položky ${label}`);
+    toggle.setAttribute('aria-expanded', 'false');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'packing-row-delete';
+    remove.dataset.rowDelete = '';
+    remove.textContent = 'Odstrániť';
+    remove.setAttribute('aria-label', `Odstrániť položku ${label} z môjho zoznamu`);
+    remove.hidden = true;
+    row.append(content, toggle, remove);
+  }
+
+  root.addEventListener('pointerdown', (event) => {
+    const row = event.target.closest('[data-removable]');
+    if (row && event.isPrimary && event.button === 0 && !event.target.closest('button')) {
+      suppressedClick = undefined;
+      pointer = { row, id: event.pointerId, x: event.clientX, y: event.clientY };
+    }
+  });
+  root.addEventListener('pointermove', (event) => {
+    if (pointer?.id !== event.pointerId) return;
+    const horizontal = Math.abs(event.clientX - pointer.x);
+    if (horizontal > 12 && horizontal > Math.abs(event.clientY - pointer.y) * 1.4) {
+      pointer.row.setPointerCapture(event.pointerId);
+    }
+  });
+  root.addEventListener('pointercancel', () => { pointer = undefined; });
+  root.addEventListener('pointerup', (event) => {
+    if (pointer?.id !== event.pointerId) return;
+    const { row, x, y } = pointer;
+    pointer = undefined;
+    const horizontal = event.clientX - x;
+    const vertical = event.clientY - y;
+    if (Math.abs(horizontal) < 35 || Math.abs(horizontal) < Math.abs(vertical) * 1.4) return;
+    suppressedClick = row;
+    showActions(horizontal < 0 ? row : undefined);
+  });
+  root.addEventListener('click', (event) => {
+    if (suppressedClick?.contains(event.target) && event.detail > 0) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      suppressedClick = undefined;
+    }
+  }, true);
+
+  root.addEventListener('click', async (event) => {
+    const toggle = event.target.closest('[data-row-options]');
+    const remove = event.target.closest('[data-row-delete]');
+    const row = event.target.closest('[data-removable]');
+    if (toggle) showActions(openRow === row ? undefined : row);
+    if (!remove || saving) return;
+    saving = remove.disabled = true;
+    try {
+      const item = row.dataset.removable;
+      await api('/packing-visibility', { method: 'PUT', body: { list, item, hidden: true } });
+      hiddenItems.add(item);
+      showActions();
+      update();
+      row.closest('details')?.querySelector('summary').focus();
+      message(status, 'Položka bola odstránená z tvojho zoznamu.');
+    } catch (error) { message(status, error.message, true); }
+    finally { saving = remove.disabled = false; }
+  });
+  root.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !openRow) return;
+    const toggle = $('[data-row-options]', openRow);
+    showActions();
+    toggle.focus();
+  });
+  restore.addEventListener('click', async () => {
+    if (saving) return;
+    saving = restore.disabled = true;
+    try {
+      await api('/packing-visibility', { method: 'PUT', body: { list, hidden: false } });
+      hiddenItems.clear();
+      update();
+      status.tabIndex = -1;
+      message(status, 'Skryté položky sú obnovené.');
+      status.focus();
+    } catch (error) { message(status, error.message, true); }
+    finally { saving = restore.disabled = false; }
+  });
+  return {
+    add,
+    setHidden(items) {
+      if (!saving) hiddenItems = new Set(items);
+      update();
+    },
+  };
+}
+
 export async function packing(root, { api, token, hasBackend, message, onSessionExpired }) {
   const summary = $('[data-packing-summary]', document);
   const status = $('[data-packing-message]', summary);
@@ -80,10 +209,12 @@ export async function packing(root, { api, token, hasBackend, message, onSession
   const personalItems = $('[data-personal-items]', personal);
   const emptyPersonal = $('[data-personal-empty]', personal);
   const groups = new Map([...root.querySelectorAll('[data-packing-group]')].map((list) => [list.dataset.packingGroup, list]));
+  const rows = removableRows(root, 'packing', { api, status, message, restore: $('[data-restore-rows]', summary), onChange: updateProgress });
+  let canHide = false;
   let completed;
 
   function updateProgress() {
-    const all = [...root.querySelectorAll('input[type="checkbox"]')];
+    const all = [...root.querySelectorAll('input[type="checkbox"]')].filter((input) => !input.closest('li').hidden);
     const count = all.filter((input) => input.checked).length;
     progress.max = all.length;
     progress.value = count;
@@ -92,6 +223,9 @@ export async function packing(root, { api, token, hasBackend, message, onSession
   function initializeInputs() {
     if (completed) {
       for (const input of root.querySelectorAll('input[type="checkbox"]')) {
+        if (canHide && !input.closest('li').hasAttribute('data-removable')) {
+          rows.add(input.closest('li'), input.value, input.closest('label').textContent.trim());
+        }
         if (input.hasAttribute('aria-busy')) continue;
         input.checked = completed.has(input.value);
         input.disabled = false;
@@ -101,7 +235,7 @@ export async function packing(root, { api, token, hasBackend, message, onSession
   }
 
   function addPersonal(items) {
-    personalItems.append(...items.map(packingItem));
+    for (const item of items) (groups.get(item.scope) ?? personalItems).append(packingItem(item));
     personalItems.hidden = !personalItems.children.length;
     emptyPersonal.hidden = !personalItems.hidden;
     initializeInputs();
@@ -112,16 +246,17 @@ export async function packing(root, { api, token, hasBackend, message, onSession
       emptyPersonal.textContent = 'Pridávanie osobných položiek čaká na aktualizáciu úložiska.';
       return;
     }
-    const showAdd = listEntry(personal, {
-      message,
-      async save(draft) {
-        const item = await api('/packing', { method: 'POST', body: draft });
-        addPersonal([item]);
-        message(status, 'Osobná položka je pridaná.');
-      },
-    });
+    for (const [scope, list] of [['personal', personalItems], ...groups]) {
+      listEntry(list.closest('details'), {
+        message,
+        async save(draft) {
+          const item = await api('/packing', { method: 'POST', body: { ...draft, scope } });
+          addPersonal([item]);
+          message(status, 'Položka je pridaná.');
+        },
+      })(scope === 'personal' || canHide);
+    }
     addPersonal(items);
-    showAdd(true);
   }
 
   if (!hasBackend) { message(status, 'Úložisko je nedostupné.', true); return; }
@@ -133,7 +268,8 @@ export async function packing(root, { api, token, hasBackend, message, onSession
 
   if (!token) return;
   try {
-    const { items, personalItems: own } = await api('/packing');
+    const { items, personalItems: own, hiddenItems } = await api('/packing');
+    canHide = Array.isArray(hiddenItems);
     completed = new Set(items);
     root.addEventListener('change', async ({ target: input }) => {
       if (!input.matches('input[type="checkbox"]')) return;
@@ -158,6 +294,7 @@ export async function packing(root, { api, token, hasBackend, message, onSession
     progress.hidden = false;
     showPersonal(own);
     initializeInputs();
+    rows.setHidden(hiddenItems ?? []);
     $('[data-packing-sign-in]', summary).hidden = true;
     message(status, '');
   } catch (error) {
@@ -196,6 +333,7 @@ export function gear(root, { api, token, hasBackend, message }) {
   const signIn = $('[data-gear-login]', root);
   const list = $('[data-gear-items]', root);
   const rows = new Map([...list.children].map((row) => [row.dataset.gearItem, row]));
+  const removable = removableRows(root, 'gear', { api, status, message, restore: $('[data-restore-rows]', root), onChange() {} });
   let revision = 0;
   let updating = false;
 
@@ -234,7 +372,9 @@ export function gear(root, { api, token, hasBackend, message }) {
         button.dataset.take = String(!item);
         button.hidden = !signedIn || Boolean(item && !item.mine);
         button.disabled = updating;
+        if (signedIn && Array.isArray(data.hiddenItems)) removable.add(row, id, $('strong', row).textContent);
       }
+      removable.setHidden(data.hiddenItems ?? []);
       signIn.hidden = signedIn;
       showAdd(signedIn && canAdd);
       message(status, success || (signedIn && !canAdd ? 'Pridávanie spoločných vecí čaká na aktualizáciu úložiska.' : ''), error);

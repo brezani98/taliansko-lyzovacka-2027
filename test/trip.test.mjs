@@ -87,6 +87,24 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
   assert.ok((await endpoint('/packing', { token: first.token })).items.includes(personal.id));
   assert.deepEqual((await endpoint('/packing', { token: second.token })).items, []);
   await endpoint('/packing', { status: 401 });
+  const clothes = { id: '36a5baf4-6a48-4275-9a9e-c25688dc4395', title: 'Náhradné rukavice', scope: 'packing-clothes' };
+  await endpoint('/packing', { method: 'POST', token: first.token, data: { ...clothes, scope: 'gear' }, status: 400 });
+  assert.deepEqual(await endpoint('/packing', { method: 'POST', token: first.token, data: clothes, status: 201 }), clothes);
+  assert.ok((await endpoint('/packing', { token: first.token })).personalItems.some(({ id, scope }) => id === clothes.id && scope === 'packing-clothes'));
+  const hide = (token, list, item, hidden = true, status = 200) =>
+    endpoint('/packing-visibility', { method: 'PUT', token, data: { list, item, hidden }, status });
+  await hide(undefined, 'packing', 'skis', true, 401);
+  await hide(second.token, 'packing', clothes.id, true, 404);
+  await hide(first.token, 'packing', clothes.id);
+  await hide(first.token, 'packing', 'skis');
+  assert.deepEqual(new Set((await endpoint('/packing', { token: first.token })).hiddenItems), new Set([clothes.id, 'skis']));
+  assert.deepEqual((await endpoint('/packing', { token: second.token })).hiddenItems, []);
+  await hide(first.token, 'packing', undefined, false);
+  assert.deepEqual((await endpoint('/packing', { token: first.token })).hiddenItems, []);
+  assert.ok((await endpoint('/packing', { token: first.token })).items.includes('skis'));
+  await hide(first.token, 'gear', 'speaker');
+  assert.deepEqual((await endpoint('/gear', { token: first.token })).hiddenItems, ['speaker']);
+  assert.deepEqual((await endpoint('/gear', { token: second.token })).hiddenItems, []);
 
   const newGear = { id: crypto.randomUUID(), title: 'Predlžovačka' };
   await endpoint('/gear', { method: 'POST', data: newGear, status: 401 });

@@ -14,7 +14,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261218-weather-cards';
+const assetVersion = '20261218-packing-sections';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -234,35 +234,42 @@ const food = () => `${intro('Predbežný jedálniček', foodPhoto)}
   </div>`, '')}`;
 
 const packingTotal = packing.reduce((total, [, items]) => total + items.length, 0);
-const addListButton = (group, label) => `<button type="button" class="icon-button list-add" data-list-add aria-label="${label}" aria-controls="${group}-entry" aria-expanded="false" hidden>${icon('plus')}</button>`;
+const addListButton = (group, label) => `<button type="button" class="button button-secondary list-add" data-list-add aria-label="${label}" aria-controls="${group}-entry" aria-expanded="false" hidden>${icon('plus')} Pridať riadok</button>`;
 const addListForm = (group) => `<form id="${group}-entry" class="list-entry" data-list-form hidden>
   <label>Názov položky<input name="title" maxlength="160" required></label>
   <div class="actions"><button type="submit" class="button">Pridať</button><button type="button" class="button button-secondary" data-list-cancel>Zrušiť</button></div>
   <p class="note" role="status" data-list-feedback></p>
 </form>`;
+const packingHeading = (title, symbol) => `<summary class="packing-heading"><span class="tile-icon">${icon(symbol)}</span><span class="packing-heading-title">${title}</span>${icon('more')}</summary>`;
+const restorePacking = () => '<button class="plain-button" type="button" data-restore-rows hidden>Obnoviť skryté položky</button>';
 const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
   <div class="container packing-summary" data-packing-summary>
     <div class="progress-wrap"><label for="packing-progress">Vybavené <strong data-progress-label>— / ${packingTotal}</strong></label><progress id="packing-progress" value="0" max="${packingTotal}" hidden></progress></div>
-    <a class="button" href="${hrefFor('packing', 'account')}" data-packing-sign-in>Prihlásiť sa na odškrtávanie</a><p class="note" data-packing-message role="status"></p>
+    <a class="button" href="${hrefFor('packing', 'account')}" data-packing-sign-in>Prihlásiť sa na úpravy</a>${restorePacking()}<p class="note" data-packing-message role="status"></p>
   </div>
   <div class="container columns packing-columns" data-packing>
-    <section class="panel packing-personal" data-personal hidden>
-      <div class="list-title"><h2>Osobné položky</h2>${addListButton('personal', 'Pridať osobnú položku')}</div>
-      ${addListForm('personal')}
-      <p class="note" data-personal-empty>Zatiaľ bez vlastných položiek.</p>
+    <details class="packing-section packing-personal" data-personal open hidden>
+      ${packingHeading('Osobné položky', 'profile')}
+      <div class="packing-section-content"><p class="note" data-personal-empty>Zatiaľ bez vlastných položiek.</p>
       <ul class="checklist" data-personal-items hidden></ul>
-    </section>
+      ${addListButton('personal', 'Pridať osobnú položku')}${addListForm('personal')}</div>
+    </details>
     ${packing.map(([title, items], index) => {
       const scope = ['packing-ready', 'packing-equipment', 'packing-clothes', 'packing-meds'][index];
-      return `<section class="panel"><h2>${title}</h2><ul class="checklist" data-packing-group="${scope}">${items.map(([id, label, url]) => `<li><label><input type="checkbox" value="${id}" disabled>${text('span', label)}</label>${url ? external(url, 'Odkaz', 'item-link') : ''}</li>`).join('')}</ul></section>`;
+      const symbol = ['checklist', 'mountain', 'clothes', 'medicine'][index];
+      return `<details class="packing-section" open>${packingHeading(title, symbol)}
+        <div class="packing-section-content"><ul class="checklist" data-packing-group="${scope}">${items.map(([id, label, url]) => `<li><label><input type="checkbox" value="${id}" disabled>${text('span', label)}</label>${url ? external(url, 'Odkaz', 'item-link') : ''}</li>`).join('')}</ul>
+        ${addListButton(scope, `Pridať riadok do sekcie ${title}`)}${addListForm(scope)}</div></details>`;
     }).join('')}
   </div>
   <section class="container content-section" id="spolocne-veci" data-gear>
-    <div class="list-title"><h2>Spoločné veci</h2>${addListButton('gear', 'Pridať spoločnú vec')}</div>
-    ${addListForm('gear')}
+    <details class="packing-section" open>${packingHeading('Spoločné veci', 'gear')}
+    <div class="packing-section-content">
     <p class="note" data-gear-status role="status">Načítavam zoznam…</p>
     <p data-gear-login hidden>${local('../konto/', 'Prihlásiť sa', 'text-link')}</p>
     <ul class="gear-list" data-gear-items>${sharedGear.map(([id, title]) => `<li data-gear-item="${id}">${text('strong', title)}<span data-gear-person>Voľné</span><button class="button button-secondary" type="button" data-gear-action hidden>Prinesiem</button></li>`).join('')}</ul>
+    ${addListButton('gear', 'Pridať spoločnú vec')}${addListForm('gear')}${restorePacking()}
+    </div></details>
   </section>`;
 
 const accountFields = (create) => `<label>Meno alebo prezývka<input name="name" minlength="2" maxlength="32" autocomplete="username" required></label><label>Heslo<input name="password" type="password" ${create ? 'minlength="8" ' : ''}maxlength="128" autocomplete="${create ? 'new-password' : 'current-password'}" required${create ? ' placeholder="Aspoň 8 znakov"' : ''}></label>`;

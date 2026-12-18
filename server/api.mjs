@@ -291,22 +291,53 @@ async function mealPlan(request, db) {
 }
 
 async function newListItem(request) {
-  const { id, title } = await body(request);
+  const { id, title, scope } = await body(request);
   if (typeof id !== 'string' || !idPattern.test(id)) throw new RequestError(400, 'Položka má neplatný identifikátor.');
-  return { id, title: requiredText(title, 1, 160, 'Zadaj názov do 160 znakov.') };
+  return { id, title: requiredText(title, 1, 160, 'Zadaj názov do 160 znakov.'), scope };
 }
 
 async function addPersonalItem(request, db, account) {
-  const { id, title } = await newListItem(request);
-  const saved = await db.prepare(`INSERT INTO personal_packing_items (id, account_id, title, created_at)
-    SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM personal_packing_items WHERE account_id = ?) < ?
-    ON CONFLICT DO NOTHING`).bind(id, account.id, title, now(), account.id, additionsLimit).run();
-  if (!saved.meta.changes) {
-    const existing = await db.prepare('SELECT title FROM personal_packing_items WHERE id = ? AND account_id = ?')
-      .bind(id, account.id).first();
-    if (existing?.title !== title) throw new RequestError(409, 'Položku sa nepodarilo pridať. Môžeš mať najviac 50 osobných položiek.');
+  const { id, title, scope = 'personal' } = await newListItem(request);
+  if (!['personal', 'packing-ready', 'packing-equipment', 'packing-clothes', 'packing-meds'].includes(scope)) {
+    throw new RequestError(400, 'Vyber platnú sekciu balenia.');
   }
-  return { id, title };
+  const saved = await db.prepare(`INSERT INTO personal_packing_items (id, account_id, title, created_at, scope)
+    SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM personal_packing_items WHERE account_id = ?) < ?
+    ON CONFLICT DO NOTHING`).bind(id, account.id, title, now(), scope, account.id, additionsLimit).run();
+  if (!saved.meta.changes) {
+    const existing = await db.prepare('SELECT title, scope FROM personal_packing_items WHERE id = ? AND account_id = ?')
+      .bind(id, account.id).first();
+    if (existing?.title !== title || existing.scope !== scope) throw new RequestError(409, 'Položku sa nepodarilo pridať. Môžeš mať najviac 50 osobných položiek.');
+  }
+  return scope === 'personal' ? { id, title } : { id, title, scope };
+}
+
+async function hiddenItems(db, accountId, list) {
+  const { results } = await db.prepare('SELECT item FROM packing_hidden WHERE account_id = ? AND list = ?')
+    .bind(accountId, list).all();
+  return results.map(({ item }) => item);
+}
+
+async function packingVisibility(request, db) {
+  const account = await identify(request, db);
+  const { item, list, hidden } = await body(request);
+  if (['packing', 'gear'].includes(list) && item === undefined && hidden === false) {
+    await db.prepare('DELETE FROM packing_hidden WHERE account_id = ? AND list = ?').bind(account.id, list).run();
+    return { hidden };
+  }
+  if (typeof item !== 'string' || typeof hidden !== 'boolean' || !['packing', 'gear'].includes(list)) {
+    throw new RequestError(400, 'Vyber platnú položku a jej zobrazenie.');
+  }
+  const builtIn = list === 'gear' ? gearItems.has(item) : items.has(item);
+  const personal = list === 'packing' && idPattern.test(item) && await db.prepare('SELECT id FROM personal_packing_items WHERE id = ? AND account_id = ?')
+    .bind(item, account.id).first();
+  if (!builtIn && !personal && !await containsAddition(db, item, list)) throw new RequestError(404, 'Táto položka v zozname neexistuje.');
+  if (hidden) {
+    await db.prepare('INSERT OR IGNORE INTO packing_hidden (account_id, list, item) VALUES (?, ?, ?)').bind(account.id, list, item).run();
+  } else {
+    await db.prepare('DELETE FROM packing_hidden WHERE account_id = ? AND list = ? AND item = ?').bind(account.id, list, item).run();
+  }
+  return { hidden };
 }
 
 async function addSharedGear(request, db, account) {
@@ -331,7 +362,7 @@ async function gearPlan(request, db) {
       FROM shared_gear JOIN accounts ON accounts.id = shared_gear.account_id`).bind(account?.id ?? '').all();
     const { results: customItems } = await db.prepare(`SELECT id, title FROM shared_content
       WHERE scope = 'packing-gear' AND substr(id, 1, 5) <> 'base-' ORDER BY created_at, id`).all();
-    return { items: results, customItems };
+    return { items: results, customItems, hiddenItems: account ? await hiddenItems(db, account.id, 'gear') : [] };
   }
   const { item, take } = await body(request);
   if (typeof take !== 'boolean' || (!gearItems.has(item) && !await containsAddition(db, item, 'gear'))) throw new RequestError(400, 'Vyber platnú vec zo zoznamu.');
@@ -360,6 +391,7 @@ async function handle(request, env) {
       await db.prepare('SELECT id FROM accounts LIMIT 1').first();
       return send(request, { ready: true });
     }
+    if (route === 'PUT /api/packing-visibility') return send(request, await packingVisibility(request, db));
     if (route === 'POST /api/accounts') return send(request, await credentialAccount(request, env, 'register'), 201);
     if (route === 'POST /api/sessions') return send(request, await credentialAccount(request, env, 'login'));
     if (route === 'PUT /api/me/password') return send(request, await credentialAccount(request, env, 'upgrade'));
@@ -382,9 +414,13 @@ async function handle(request, env) {
     if (route === 'GET /api/packing') {
       const account = await identify(request, db);
       const { results } = await db.prepare('SELECT item FROM packing WHERE account_id = ?').bind(account.id).all();
-      const { results: personalItems } = await db.prepare(`SELECT id, title FROM personal_packing_items
+      const { results: personalItems } = await db.prepare(`SELECT id, title, scope FROM personal_packing_items
         WHERE account_id = ? ORDER BY created_at, id`).bind(account.id).all();
-      return send(request, { items: results.map(({ item }) => item), personalItems });
+      return send(request, {
+        items: results.map(({ item }) => item),
+        personalItems: personalItems.map(({ id, title, scope }) => scope === 'personal' ? { id, title } : { id, title, scope }),
+        hiddenItems: await hiddenItems(db, account.id, 'packing'),
+      });
     }
     if (route === 'POST /api/packing') return send(request, await addPersonalItem(request, db, await identify(request, db)), 201);
     if (request.method === 'PUT' && pathname.startsWith('/api/packing/')) {
