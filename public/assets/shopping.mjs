@@ -1,5 +1,3 @@
-const euros = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
-const price = (cents) => euros.format(cents / 100);
 const make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
 
 function shoppingRow(item, canEdit) {
@@ -8,7 +6,7 @@ function shoppingRow(item, canEdit) {
   const label = document.createElement('span');
   label.append(make('strong', item.title));
   if (item.quantity) label.append(make('small', item.quantity));
-  row.append(label, make('span', item.cents === null ? 'Bez odhadu' : price(item.cents)));
+  row.append(label);
   if (canEdit) {
     const remove = make('button', 'Odobrať');
     remove.type = 'button';
@@ -22,7 +20,6 @@ function shoppingRow(item, canEdit) {
 
 export function shopping(root, { api, token, message }) {
   const status = root.querySelector('[data-shopping-status]');
-  const total = root.querySelector('[data-shopping-total]');
   const signIn = root.querySelector('[data-shopping-sign-in]');
   const undo = root.querySelector('[data-shopping-undo]');
   const groups = new Map([...root.querySelectorAll('[data-shopping-group]')].map((group) => [group.dataset.shoppingGroup, group]));
@@ -40,20 +37,6 @@ export function shopping(root, { api, token, message }) {
       rows.replaceChildren(...entries.map((item) => shoppingRow(item, canEdit)));
       if (!entries.length) rows.append(make('li', 'Zatiaľ bez položiek.'));
       group.querySelector('[data-shopping-add]').hidden = !canEdit;
-    }
-    for (const category of root.querySelectorAll('[data-shopping-category]')) {
-      const subtotal = [...category.querySelectorAll('[data-shopping-group]')]
-        .flatMap((group) => byGroup.get(group.dataset.shoppingGroup) ?? [])
-        .reduce((sum, item) => sum + (item.cents ?? 0), 0);
-      category.querySelector('[data-shopping-subtotal]').textContent = price(subtotal);
-    }
-    total.textContent = price(items.reduce((sum, item) => sum + (item.cents ?? 0), 0));
-    const unpriced = items.filter(({ cents }) => cents === null).length;
-    total.parentElement.querySelector('[data-shopping-unpriced]')?.remove();
-    if (unpriced) {
-      const note = make('small', `Položky bez odhadu: ${unpriced}`);
-      note.dataset.shoppingUnpriced = '';
-      total.after(note);
     }
   }
 
@@ -103,11 +86,9 @@ export function shopping(root, { api, token, message }) {
       if (busy) return;
       const title = form.elements.title.value.trim();
       const quantity = form.elements.quantity.value.trim();
-      const amount = form.elements.price.valueAsNumber;
-      const cents = Number.isNaN(amount) ? null : Math.round(amount * 100);
       if (!title) { message(feedback, 'Zadaj názov položky.', true); return; }
-      if (draft?.title !== title || draft.quantity !== quantity || draft.cents !== cents) {
-        draft = { id: crypto.randomUUID(), group, title, quantity, cents };
+      if (draft?.title !== title || draft.quantity !== quantity) {
+        draft = { id: crypto.randomUUID(), group, title, quantity, cents: null };
       }
       busy = submit.disabled = true;
       ++revision;

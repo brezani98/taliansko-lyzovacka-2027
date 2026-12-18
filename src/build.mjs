@@ -2,7 +2,7 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { apresSki, days, mealSchedule, packing, resorts, sharedGear, sources, trip } from './trip.mjs';
 import { icon } from './icons.mjs';
-import { shoppingCategories, shoppingDefaults, shoppingPriceSource } from './shopping.mjs';
+import { shoppingCategories } from './shopping.mjs';
 
 const out = new URL('../dist/', import.meta.url);
 await rm(out, { recursive: true, force: true });
@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-shopping';
+const assetVersion = '20261219-meal-cards';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -232,7 +232,7 @@ const food = () => `${intro('Predbežný jedálniček', foodPhoto)}
   </div>`, '')}
   ${section('Spoločný nákup', `<div class="columns">
     ${panel('Nákup po ceste', external(place('supermarket Tarvisio, Italy'), 'Potraviny v Tarvisiu'))}
-    ${panel('Dohoda pred odchodom', text('p', 'Rozdeľme si nákup a varenie. Alergie a diéty riešme súkromne.') + local('../balenie/#spolocne-veci', 'Spoločné veci', 'text-link'))}
+    ${panel('Dohoda pred odchodom', text('p', 'Rozdeľme si nákup a varenie. Alergie a diéty riešme súkromne.') + local('../balenie/#nakupny-zoznam', `${icon('checklist')} Otvoriť nákupný zoznam`, 'button button-secondary'))}
   </div>`, '')}`;
 
 const packingTotal = packing.reduce((total, [, items]) => total + items.length, 0);
@@ -244,31 +244,23 @@ const addListForm = (group) => `<form id="${group}-entry" class="list-entry" dat
 </form>`;
 const packingHeading = (title, symbol) => `<summary class="packing-heading"><span class="tile-icon">${icon(symbol)}</span><span class="packing-heading-title">${title}</span>${icon('more')}</summary>`;
 const restorePacking = () => '<button class="plain-button" type="button" data-restore-rows hidden>Obnoviť skryté položky</button>';
-const shoppingEuros = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
-const estimatePrice = (cents) => shoppingEuros.format(cents / 100);
 const shoppingList = () => `<section class="container content-section" id="nakupny-zoznam" data-shopping>
-  <header class="shopping-heading">
-    <div><h2>Nákupný zoznam</h2><p class="note">Orientačný odhad pre Lidl Slovensko. Časť cien vychádza z decembrového letáka, ostatné ceny a neuvedené množstvá sú odhadnuté. Súčet zahŕňa všetky uvedené varianty aj voliteľné víno.</p></div>
-    <div class="shopping-total"><span>Odhad spolu</span><strong data-shopping-total>${estimatePrice(shoppingDefaults.reduce((sum, item) => sum + item.cents, 0))}</strong></div>
-  </header>
-  <p class="note">Ceny v termíne výletu sa môžu líšiť. Zálohy za obaly a pizza v Tarvisiu sú mimo odhadu. ${external(shoppingPriceSource, 'Referenčný leták Lidl')}</p>
+  <h2>Nákupný zoznam</h2>
   <div class="shopping-feedback" data-shopping-feedback>
     <p data-shopping-sign-in>${local('../konto/', 'Prihlásiť sa na úpravy nákupu', 'text-link')}</p>
     <p class="note" role="status" data-shopping-status></p>
     <button class="plain-button" type="button" data-shopping-undo hidden>Vrátiť odobratie</button>
   </div>
   <div class="shopping-categories">
-  ${shoppingCategories.map(({ title, icon: symbol, groups }) => `<details class="packing-section" data-shopping-category>
-    <summary class="packing-heading"><span class="tile-icon">${icon(symbol)}</span><span class="packing-heading-title">${title}</span>
-      <strong class="shopping-category-sum" data-shopping-subtotal>${estimatePrice(groups.reduce((sum, [, , items]) => sum + items.reduce((total, [, , , cents]) => total + cents, 0), 0))}</strong>${icon('more')}</summary>
-    <div class="packing-section-content">${groups.map(([group, dish, items]) => `<section data-shopping-group="${group}">
+  ${shoppingCategories.map(({ title, icon: symbol, groups }, index) => `<details class="packing-section" data-shopping-category${index === 0 ? ' open' : ''}>
+    ${packingHeading(title, symbol)}
+    <div class="packing-section-content shopping-meals">${groups.map(([group, dish, items]) => `<section class="shopping-meal" data-shopping-group="${group}">
       <h3 tabindex="-1">${dish}</h3>
-      <ul class="shopping-rows" data-shopping-rows>${items.map(([id, name, quantity, cents]) => `<li data-shopping-row="base-${id}"><span><strong>${name}</strong><small>${quantity}</small></span><span>${estimatePrice(cents)}</span></li>`).join('')}</ul>
+      <ul class="shopping-rows" data-shopping-rows>${items.map(([id, name, quantity]) => `<li data-shopping-row="base-${id}"><span><strong>${name}</strong><small>${quantity}</small></span></li>`).join('')}</ul>
       <button class="button button-secondary shopping-add" type="button" data-shopping-add aria-expanded="false" aria-controls="shopping-${group}" hidden>${icon('plus')} Pridať riadok</button>
       <form class="list-entry shopping-form" id="shopping-${group}" data-shopping-form hidden>
         <label>Názov položky<input name="title" maxlength="160" required></label>
         <label>Množstvo (voliteľné)<input name="quantity" maxlength="80" placeholder="napr. 2 balenia"></label>
-        <label>Cena za celé množstvo v € (voliteľné)<input name="price" type="number" min="0" max="1000" step="0.01" inputmode="decimal"></label>
         <div class="actions"><button type="submit" class="button">Pridať</button><button type="button" class="button button-secondary" data-shopping-cancel>Zrušiť</button></div>
         <p class="note" role="status" data-shopping-form-status></p>
       </form>
