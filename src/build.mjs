@@ -1,6 +1,6 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { apresSki, days, mealSchedule, packing, resorts, sharedGear, sources, trip } from './trip.mjs';
+import { apresSki, days, hourlyPasses, mealSchedule, packing, resorts, sharedGear, sources, trip } from './trip.mjs';
 import { icon } from './icons.mjs';
 import { shoppingCategories } from './shopping.mjs';
 
@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-meal-cards';
+const assetVersion = '20261219-skipasy';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -32,7 +32,7 @@ const destinations = [
 
 const pages = {
   home: ['', 'Úvod'], info: ['informacie', 'Informácie'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
-  food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
+  skipasses: ['skipasy', 'Skipasy'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
   packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
 };
 const hrefFor = (from, to) => `${from === 'home' ? './' : '../'}${pages[to][0] ? `${pages[to][0]}/` : ''}`;
@@ -70,7 +70,7 @@ const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , nam
 }).join('')}</ol>`;
 const note = (body) => `<p class="note">${body}</p>`;
 const labels = ['dní', 'hodín', 'minút', 'sekúnd'];
-const navIcons = { info: 'info', program: 'calendar', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map' };
+const navIcons = { info: 'info', program: 'calendar', skipasses: 'ticket', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map' };
 const quickLinks = ['packing', 'map', 'stay', 'food'];
 const departureDate = new Date(trip.departure);
 const departureTime = new Intl.DateTimeFormat('sk-SK', {
@@ -352,7 +352,34 @@ const map = () => `${intro('Mapa a strediská', 'map', [
   ${pisteMaps()}
   ${resortDetails()}`;
 
-const content = { home, info, stay, program, food, weather, packing: packingPage, account, map };
+const skipassPrice = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
+const skipassFee = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+function skipassCard({ hours, price, family }, cardFee = 0) {
+  const total = price + cardFee;
+  const duration = `${hours} ${hours < 5 ? 'hodiny' : 'hodín'}`;
+  return `<article class="panel skipass-card">
+    <h3>${duration}${cardFee ? `<span>${family ? 'Rodinný' : 'Individuálny'}</span>` : ''}</h3>
+    <div>
+      <p class="skipass-price"><span class="visually-hidden">Celková cena </span>${skipassPrice.format(total)}</p>
+      <p class="skipass-card-fee">${cardFee ? `${skipassFee.format(price)} + ${skipassFee.format(cardFee)} za kartu` : 'Bez poplatku za kartu'}</p>
+    </div>
+    <p class="skipass-rate">${skipassPrice.format(total / hours)} / hod.</p>
+    <div class="skipass-terms">
+      <p>${cardFee ? 'Celá sezóna vo všetkých strediskách FVG.' : 'Jeden deň v stredisku, ktoré skipas vydalo.'}</p>
+      ${family ? '<p>Min. 3 členovia jednej domácnosti.</p>' : ''}
+    </div>
+    ${cardFee ? external(sources.skipassShop, 'Otvoriť e-shop ' + icon('external'), 'button button-secondary') : ''}
+  </article>`;
+}
+
+const skipasses = () => `${intro('Skipasy', 'ticket', '', 'Hodinové a časové skipasy pre dospelých v hlavnej sezóne 2026/27.')}
+  ${section('Sci@ore', `<div class="skipass-grid">${hourlyPasses.daily.map((pass) => skipassCard(pass)).join('')}</div>`)}
+  ${section('Sci@sempre', `<p class="skipass-note">Ceny zahŕňajú jednorazový poplatok <strong>${skipassFee.format(hourlyPasses.cardFee)}</strong> za čipovú kartu. Ak už kartu máte, odpočítajte ${skipassFee.format(hourlyPasses.cardFee)}.</p>
+    <div class="skipass-grid skipass-grid-season">${hourlyPasses.seasonal.map((pass) => skipassCard(pass, hourlyPasses.cardFee)).join('')}</div>
+    ${note(external(sources.sciSempre, 'Oficiálny cenník a podmienky Sci@sempre'))}`)}`;
+
+const content = { home, info, stay, program, skipasses, food, weather, packing: packingPage, account, map };
 
 const snowflakes = Array.from({ length: 12 }, (_, index) => {
   const left = [4, 12, 21, 29, 38, 47, 56, 65, 73, 82, 91, 98][index];
@@ -362,7 +389,7 @@ const snowflakes = Array.from({ length: 12 }, (_, index) => {
 
 function template(key) {
   const root = hrefFor(key, 'home');
-  const primary = ['program', 'stay', 'food', 'weather', 'map'];
+  const primary = ['program', 'skipasses', 'stay', 'food', 'weather', 'map'];
   const secondary = ['info', 'packing'];
   const navLink = (name, withIcon = true) => `<a href="${hrefFor(key, name)}"${key === name ? ' aria-current="page"' : ''}>${withIcon ? icon(navIcons[name]) : ''}${pages[name][1]}</a>`;
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;

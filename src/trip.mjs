@@ -25,6 +25,8 @@ export const sources = {
   skipass: 'https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/plurigiornalieri',
   dayPass: 'https://www.turismofvg.it/it/montagna365/tariffe/inverno-skipass/giornalieri-non-residenti',
   fourHourPass: 'https://www.turismofvg.it/en/mountain365/rates/winter-skipass/non-residents-daily-skipass?LangSetCMS=en',
+  sciSempre: 'https://www.turismofvg.it/it/montagna365/skipass/sci-sempre?LangSetCMS=it',
+  skipassShop: 'https://fvg.axess.shop/en/Products/Tickets/',
   lake: 'https://www.turismofvg.it/en/mountain365/predil-lake',
   fusine: 'https://www.turismofvg.it/en/mountain365/fusine-lakes?LangSetCMS=en',
   lussari: 'https://www.turismofvg.it/en/mountain365/mount-lussari?LangSetCMS=en',
@@ -37,6 +39,21 @@ export const skiRates = {
   senior: [0, 48.5, 73, 106, 136.5, 165, 191, 214.5],
   reduced: [0, 18, 22, 33, 44, 55, 66, 77],
   baby: [0, 0, 0, 0, 0, 0, 0, 0],
+};
+
+export const hourlyPasses = {
+  cardFee: 5,
+  daily: [
+    { hours: 3, price: 39 },
+    { hours: 4, price: skiRates.fourHourAdult },
+    { hours: 5, price: 48.5 },
+  ],
+  seasonal: [
+    { hours: 15, price: 127, family: true },
+    { hours: 15, price: 169 },
+    { hours: 30, price: 187, family: true },
+    { hours: 30, price: 249 },
+  ],
 };
 
 export const resorts = [

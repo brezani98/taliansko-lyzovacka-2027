@@ -1,5 +1,6 @@
 const paths = {
   mountain: '<path d="m2 19 6-9 3 4 4-8 7 13H2Z"/><path d="m12.5 11 2.5 2 2-1"/>',
+  ticket: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M15 9v1m0 4v1"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3"/>',
   house: '<path d="m2 11 10-8 10 8M5 10v10h14V10m-9 10v-6h4v6"/>',
   map: '<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/>',
