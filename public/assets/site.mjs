@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261218-packing-sections';
+const assetVersion = '20261219-shopping';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -392,6 +392,9 @@ if ($('[data-packing]')) import(`./group-plan.mjs?v=${assetVersion}`).then(({ pa
   const options = { api, token, hasBackend: Boolean(apiBase), message, onSessionExpired: () => saveToken('') };
   packing($('[data-packing]'), options);
   gear($('[data-gear]'), options);
+});
+if ($('[data-shopping]')) import(`./shopping.mjs?v=${assetVersion}`).then(({ shopping }) => {
+  shopping($('[data-shopping]'), { api, token, message });
 });
 if ($('[data-group-map]')) {
   const root = $('[data-group-map]');

@@ -1,4 +1,5 @@
 import { packing, days, mealOptions, sharedGear } from '../src/trip.mjs';
+import { shoppingDefaults, shoppingGroups } from '../src/shopping.mjs';
 import { additionsLimit, sharedScopes } from '../src/shared-scopes.mjs';
 import { makePassword, verifyPassword } from './passwords.mjs';
 
@@ -378,6 +379,49 @@ async function gearPlan(request, db) {
   return { taken: true };
 }
 
+const shoppingDefaultIds = new Set(shoppingDefaults.map(({ id }) => id));
+
+async function shoppingPlan(request, db) {
+  const account = await identify(request, db, request.method !== 'GET');
+  if (request.method === 'GET') {
+    const { results: added } = await db.prepare(`SELECT id, group_id AS "group", title, quantity, cents
+      FROM shopping_items ORDER BY created_at, id`).all();
+    const { results: removed } = await db.prepare('SELECT id FROM shopping_removed').all();
+    const excluded = new Set(removed.map(({ id }) => id));
+    return { items: [...shoppingDefaults, ...added].filter(({ id }) => !excluded.has(id)), canEdit: Boolean(account) };
+  }
+  const data = await body(request);
+  const { id } = data;
+  if (request.method === 'POST') {
+    const { group, cents } = data;
+    if (typeof id !== 'string' || !idPattern.test(id) || !shoppingGroups.has(group)
+      || (cents !== null && (!Number.isInteger(cents) || cents < 0 || cents > 100000))) {
+      throw new RequestError(400, 'Skontroluj skupinu a odhad ceny do 1 000 €.');
+    }
+    const title = requiredText(data.title, 1, 160, 'Zadaj názov do 160 znakov.');
+    const quantity = requiredText(data.quantity ?? '', 0, 80, 'Zadaj množstvo do 80 znakov.');
+    const result = await db.prepare(`INSERT INTO shopping_items (id, group_id, title, quantity, cents, created_at)
+      SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM shopping_items WHERE id NOT IN (SELECT id FROM shopping_removed)) < 250
+      ON CONFLICT DO NOTHING`).bind(id, group, title, quantity, cents, now()).run();
+    if (!result.meta.changes) {
+      const current = await db.prepare('SELECT group_id, title, quantity, cents FROM shopping_items WHERE id = ?').bind(id).first();
+      if (!current || current.group_id !== group || current.title !== title || current.quantity !== quantity || current.cents !== cents) {
+        throw new RequestError(409, 'Položku sa nepodarilo pridať. Zoznam má limit 250 pridaných položiek.');
+      }
+    }
+    return { id, group, title, quantity, cents };
+  }
+  const exists = typeof id === 'string' && (shoppingDefaultIds.has(id) || (idPattern.test(id) &&
+    await db.prepare('SELECT id FROM shopping_items WHERE id = ?').bind(id).first()));
+  if (!exists) throw new RequestError(404, 'Položka v nákupnom zozname neexistuje.');
+  if (request.method === 'DELETE') {
+    await db.prepare('INSERT OR IGNORE INTO shopping_removed (id) VALUES (?)').bind(id).run();
+  } else {
+    await db.prepare('DELETE FROM shopping_removed WHERE id = ?').bind(id).run();
+  }
+  return { id };
+}
+
 async function handle(request, env) {
   const { pathname, origin } = new URL(request.url);
   const from = requestOrigin(request);
@@ -392,6 +436,9 @@ async function handle(request, env) {
       return send(request, { ready: true });
     }
     if (route === 'PUT /api/packing-visibility') return send(request, await packingVisibility(request, db));
+    if (pathname === '/api/shopping' && ['GET', 'POST', 'DELETE', 'PUT'].includes(request.method)) {
+      return send(request, await shoppingPlan(request, db), request.method === 'POST' ? 201 : 200);
+    }
     if (route === 'POST /api/accounts') return send(request, await credentialAccount(request, env, 'register'), 201);
     if (route === 'POST /api/sessions') return send(request, await credentialAccount(request, env, 'login'));
     if (route === 'PUT /api/me/password') return send(request, await credentialAccount(request, env, 'upgrade'));

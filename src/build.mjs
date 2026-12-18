@@ -2,6 +2,7 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { apresSki, days, mealSchedule, packing, resorts, sharedGear, sources, trip } from './trip.mjs';
 import { icon } from './icons.mjs';
+import { shoppingCategories, shoppingDefaults, shoppingPriceSource } from './shopping.mjs';
 
 const out = new URL('../dist/', import.meta.url);
 await rm(out, { recursive: true, force: true });
@@ -14,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261218-packing-sections';
+const assetVersion = '20261219-shopping';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -217,6 +218,7 @@ const weather = () => `${intro('Počasie', 'cloud')}
   </div>`;
 
 const food = () => `${intro('Predbežný jedálniček', foodPhoto)}
+  <div class="container food-shopping-link">${local('../balenie/#nakupny-zoznam', `${icon('plus')} Pridať do nákupného zoznamu`, 'button')}</div>
   ${section('Jedlo po dňoch', `<ol class="meal-days">${days.map(([date]) => {
     const [breakfast, dinner] = mealSchedule[date] ?? [];
     return `<li class="meal-day"><h3><time datetime="${date}">${formattedDay(date)}</time></h3><dl>
@@ -242,6 +244,38 @@ const addListForm = (group) => `<form id="${group}-entry" class="list-entry" dat
 </form>`;
 const packingHeading = (title, symbol) => `<summary class="packing-heading"><span class="tile-icon">${icon(symbol)}</span><span class="packing-heading-title">${title}</span>${icon('more')}</summary>`;
 const restorePacking = () => '<button class="plain-button" type="button" data-restore-rows hidden>Obnoviť skryté položky</button>';
+const shoppingEuros = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
+const estimatePrice = (cents) => shoppingEuros.format(cents / 100);
+const shoppingList = () => `<section class="container content-section" id="nakupny-zoznam" data-shopping>
+  <header class="shopping-heading">
+    <div><h2>Nákupný zoznam</h2><p class="note">Orientačný odhad pre Lidl Slovensko. Časť cien vychádza z decembrového letáka, ostatné ceny a neuvedené množstvá sú odhadnuté. Súčet zahŕňa všetky uvedené varianty aj voliteľné víno.</p></div>
+    <div class="shopping-total"><span>Odhad spolu</span><strong data-shopping-total>${estimatePrice(shoppingDefaults.reduce((sum, item) => sum + item.cents, 0))}</strong></div>
+  </header>
+  <p class="note">Ceny v termíne výletu sa môžu líšiť. Zálohy za obaly a pizza v Tarvisiu sú mimo odhadu. ${external(shoppingPriceSource, 'Referenčný leták Lidl')}</p>
+  <div class="shopping-feedback" data-shopping-feedback>
+    <p data-shopping-sign-in>${local('../konto/', 'Prihlásiť sa na úpravy nákupu', 'text-link')}</p>
+    <p class="note" role="status" data-shopping-status></p>
+    <button class="plain-button" type="button" data-shopping-undo hidden>Vrátiť odobratie</button>
+  </div>
+  <div class="shopping-categories">
+  ${shoppingCategories.map(({ title, icon: symbol, groups }) => `<details class="packing-section" data-shopping-category>
+    <summary class="packing-heading"><span class="tile-icon">${icon(symbol)}</span><span class="packing-heading-title">${title}</span>
+      <strong class="shopping-category-sum" data-shopping-subtotal>${estimatePrice(groups.reduce((sum, [, , items]) => sum + items.reduce((total, [, , , cents]) => total + cents, 0), 0))}</strong>${icon('more')}</summary>
+    <div class="packing-section-content">${groups.map(([group, dish, items]) => `<section data-shopping-group="${group}">
+      <h3 tabindex="-1">${dish}</h3>
+      <ul class="shopping-rows" data-shopping-rows>${items.map(([id, name, quantity, cents]) => `<li data-shopping-row="base-${id}"><span><strong>${name}</strong><small>${quantity}</small></span><span>${estimatePrice(cents)}</span></li>`).join('')}</ul>
+      <button class="button button-secondary shopping-add" type="button" data-shopping-add aria-expanded="false" aria-controls="shopping-${group}" hidden>${icon('plus')} Pridať riadok</button>
+      <form class="list-entry shopping-form" id="shopping-${group}" data-shopping-form hidden>
+        <label>Názov položky<input name="title" maxlength="160" required></label>
+        <label>Množstvo (voliteľné)<input name="quantity" maxlength="80" placeholder="napr. 2 balenia"></label>
+        <label>Cena za celé množstvo v € (voliteľné)<input name="price" type="number" min="0" max="1000" step="0.01" inputmode="decimal"></label>
+        <div class="actions"><button type="submit" class="button">Pridať</button><button type="button" class="button button-secondary" data-shopping-cancel>Zrušiť</button></div>
+        <p class="note" role="status" data-shopping-form-status></p>
+      </form>
+    </section>`).join('')}</div>
+  </details>`).join('')}
+  </div>
+</section>`;
 const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
   <div class="container packing-summary" data-packing-summary>
     <div class="progress-wrap"><label for="packing-progress">Vybavené <strong data-progress-label>— / ${packingTotal}</strong></label><progress id="packing-progress" value="0" max="${packingTotal}" hidden></progress></div>
@@ -270,7 +304,8 @@ const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
     <ul class="gear-list" data-gear-items>${sharedGear.map(([id, title]) => `<li data-gear-item="${id}">${text('strong', title)}<span data-gear-person>Voľné</span><button class="button button-secondary" type="button" data-gear-action hidden>Prinesiem</button></li>`).join('')}</ul>
     ${addListButton('gear', 'Pridať spoločnú vec')}${addListForm('gear')}${restorePacking()}
     </div></details>
-  </section>`;
+  </section>
+  ${shoppingList()}`;
 
 const accountFields = (create) => `<label>Meno alebo prezývka<input name="name" minlength="2" maxlength="32" autocomplete="username" required></label><label>Heslo<input name="password" type="password" ${create ? 'minlength="8" ' : ''}maxlength="128" autocomplete="${create ? 'new-password' : 'current-password'}" required${create ? ' placeholder="Aspoň 8 znakov"' : ''}></label>`;
 const account = () => `${intro('Konto', 'profile')}
