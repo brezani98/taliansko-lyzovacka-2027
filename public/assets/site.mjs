@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261216-packing-lists';
+const assetVersion = '20261218-sunshine3';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;

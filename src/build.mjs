@@ -14,7 +14,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261216-packing-lists';
+const assetVersion = '20261218-sunshine3';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -60,22 +60,32 @@ const departureTime = new Intl.DateTimeFormat('sk-SK', {
 const departureDay = new Intl.DateTimeFormat('sk-SK', { dateStyle: 'long', timeZone: 'Europe/Bratislava' });
 
 const home = () => `
-  <section class="container countdown" aria-labelledby="countdown-caption" data-departure="${trip.departure}">
-    <div class="countdown-card">
-      <h1 id="countdown-caption" data-countdown-title>Do odchodu</h1>
-      <div class="clock" aria-hidden="true">${labels.map((label, index) => `<div><span class="clock-number" data-clock="${index}">…</span><span>${label}</span></div>`).join('')}</div>
-      <p data-countdown-summary class="visually-hidden">Odchod ${escape(departureDay.format(departureDate))}.</p>
-      <p class="clock-note">${trip.departureConfirmed ? escape(departureTime.format(departureDate)) : 'Presný čas odchodu upresníme.'}</p>
+  <section class="container home-hero" aria-labelledby="hero-title">
+    <div class="home-stage">
+      <div class="home-copy">
+        <svg class="home-sun" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 57 29 76 12 70 36 96 33 76 50 96 67 70 64 76 88 57 71 50 96 43 71 24 88 30 64 4 67 24 50 4 33 30 36 24 12 43 29Z"></path><circle cx="50" cy="50" r="13"></circle></svg>
+        <h1 id="hero-title">Lyžovačka<br>v Taliansku</h1>
+        <p class="home-date"><strong>${trip.dates}</strong><span>Sella Nevea, Tarvisio, Cave del Predil.</span></p>
+        <div class="actions">${action('home', 'info', icon('info') + ' Informácie')}${action('home', 'program', icon('calendar') + ' Program', true)}</div>
+      </div>
+      <div class="home-visual">
+        <svg class="home-edge" viewBox="0 0 32 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H12C30 72 2 122 13 198S29 323 10 400H0Z"></path></svg>
+        <img class="home-image" src="./assets/julske-alpy.jpg" width="1536" height="1024" alt="Ilustračný zimný pohľad na zasnežené vrcholy a lesy Julských Álp" fetchpriority="high">
+        <section class="countdown" aria-labelledby="countdown-caption" data-departure="${trip.departure}">
+          <div class="countdown-card">
+            <h2 id="countdown-caption" data-countdown-title>Do odchodu</h2>
+            <div class="clock" aria-hidden="true">${labels.map((label, index) => `<div><span class="clock-number" data-clock="${index}">…</span><span>${label}</span></div>`).join('')}</div>
+            <p data-countdown-summary class="visually-hidden">Odchod ${escape(departureDay.format(departureDate))}.</p>
+            <p class="clock-note">${trip.departureConfirmed ? escape(departureTime.format(departureDate)) : 'Presný čas odchodu upresníme.'}</p>
+          </div>
+        </section>
+      </div>
     </div>
   </section>
   <section class="container content-section home-overview" aria-labelledby="overview-title">
-    <div class="home-trip">
-      <div><h2 id="overview-title">Lyžovačka v Taliansku</h2><p>${trip.dates} · Cave del Predil</p></div>
-      ${action('home', 'info', 'Informácie o ceste', true)}
-    </div>
+    <h2 id="overview-title">Rýchly prístup</h2>
     <div class="quick-links">${quickLinks.map((key) => `<a href="${hrefFor('home', key)}"><span class="tile-icon">${icon(navIcons[key])}</span><strong>${pages[key][1]}</strong>${icon('arrow')}</a>`).join('')}</div>
   </section>`;
-
 const info = () => `${intro('Informácie', 'info')}
   ${section('Termín a cieľ', `<dl class="facts"><div><dt>Pobyt</dt><dd>${trip.dates}</dd></div><div><dt>Ubytovanie</dt><dd>${local('../ubytovanie/', 'Julian Alps Apartment · Cave del Predil')}</dd></div></dl>`, 'termin')}
   ${section('Cesta autom', `<div class="actions">${local('../mapa/#navigacia', `${icon('navigation')} Navigácia`, 'button')}</div>`, 'cesta')}
@@ -286,7 +296,7 @@ function template(key) {
   const root = hrefFor(key, 'home');
   const primary = ['program', 'stay', 'food', 'weather', 'map'];
   const secondary = ['info', 'packing'];
-  const navLink = (name, withIcon = false) => `<a href="${hrefFor(key, name)}"${key === name ? ' aria-current="page"' : ''}>${withIcon ? icon(navIcons[name]) : ''}${pages[name][1]}</a>`;
+  const navLink = (name, withIcon = true) => `<a href="${hrefFor(key, name)}"${key === name ? ' aria-current="page"' : ''}>${withIcon ? icon(navIcons[name]) : ''}${pages[name][1]}</a>`;
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;
   return `<!doctype html>
 <html lang="sk">
