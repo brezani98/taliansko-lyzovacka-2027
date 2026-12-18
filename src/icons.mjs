@@ -10,6 +10,7 @@ const paths = {
   cloud: '<path d="M5 18a4 4 0 1 1 1-7.9 6 6 0 0 1 11.6 1A3.5 3.5 0 1 1 18 18H5Z"/>',
   camera: '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>',
   checklist: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+  receipt: '<path d="M5 3l2 2 2-2 3 2 3-2 2 2 2-2v18l-2-2-2 2-3-2-3 2-2-2-2 2zM9 10h6m-6 4h6"/>',
   clothes: '<path d="m8 4-5 3 2 5 3-1v9h8v-9l3 1 2-5-5-3a4 4 0 0 1-8 0Z"/>',
   medicine: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M9 5V3h6v2m-3 4v7m-3.5-3.5h7"/>',
   gear: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12h18m-12-1v3m6-3v3"/>',

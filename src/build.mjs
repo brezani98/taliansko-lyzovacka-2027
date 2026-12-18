@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-skipasy';
+const assetVersion = '20261219-settlement';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -34,6 +34,7 @@ const pages = {
   home: ['', 'Úvod'], info: ['informacie', 'Informácie'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
   skipasses: ['skipasy', 'Skipasy'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
   packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
+  expenses: ['vyuctovanie', 'Vyúčtovanie'],
 };
 const hrefFor = (from, to) => `${from === 'home' ? './' : '../'}${pages[to][0] ? `${pages[to][0]}/` : ''}`;
 const action = (from, to, label, secondary = false) => local(hrefFor(from, to), label, `button${secondary ? ' button-secondary' : ''}`);
@@ -70,7 +71,7 @@ const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , nam
 }).join('')}</ol>`;
 const note = (body) => `<p class="note">${body}</p>`;
 const labels = ['dní', 'hodín', 'minút', 'sekúnd'];
-const navIcons = { info: 'info', program: 'calendar', skipasses: 'ticket', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map' };
+const navIcons = { info: 'info', program: 'calendar', skipasses: 'ticket', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map', expenses: 'receipt' };
 const quickLinks = ['packing', 'map', 'stay', 'food'];
 const departureDate = new Date(trip.departure);
 const departureTime = new Intl.DateTimeFormat('sk-SK', {
@@ -311,7 +312,7 @@ const account = () => `${intro('Konto', 'profile')}
     <section class="panel account-panel" data-account-current hidden>
       <h2 data-account-name></h2>
       <form data-upgrade-account hidden><p>Po nastavení hesla zostane zoznam v konte.</p>${accountFields(true)}<button class="button" type="submit">Nastaviť heslo</button></form>
-      <div class="actions">${action('account', 'packing', 'Balenie')}${local('../mapa/#skupina', 'Mapa skupiny', 'button button-secondary')}<button class="plain-button" data-sign-out type="button">Odhlásiť sa</button></div>
+      <div class="actions">${action('account', 'packing', 'Balenie')}${action('account', 'expenses', 'Vyúčtovanie', true)}${local('../mapa/#skupina', 'Mapa skupiny', 'button button-secondary')}<button class="plain-button" data-sign-out type="button">Odhlásiť sa</button></div>
     </section>
     <noscript><p>Na používanie konta povoľ JavaScript.</p></noscript>
   </div>`;
@@ -379,7 +380,48 @@ const skipasses = () => `${intro('Skipasy', 'ticket', '', 'Hodinové a časové 
     <div class="skipass-grid skipass-grid-season">${hourlyPasses.seasonal.map((pass) => skipassCard(pass, hourlyPasses.cardFee)).join('')}</div>
     ${note(external(sources.sciSempre, 'Oficiálny cenník a podmienky Sci@sempre'))}`)}`;
 
-const content = { home, info, stay, program, skipasses, food, weather, packing: packingPage, account, map };
+const expenses = () => `${intro('Vyúčtovanie', 'receipt')}
+  <div class="container expense-page" data-expense-page>
+    <p role="status" class="note" data-expense-status></p>
+    <a class="button" href="../konto/" data-expense-sign-in>Prihlásiť sa na vyúčtovanie</a>
+    <section class="panel expense-overview" data-expense-overview hidden>
+      <div><h2>Spoločné výdavky</h2><p class="note">Každý výdavok sa delí rovným dielom medzi vybraných ľudí.</p></div>
+      <div class="expense-overview-total"><span>Zaplatené výdavky</span><strong data-expense-total>0 €</strong></div>
+      <div class="expense-actions"><button type="button" class="button" data-new-expense>${icon('plus')} Pridať výdavok</button>
+      <button type="button" class="button button-secondary" data-new-transfer>Zaznamenať prevod</button>
+      <button type="button" class="plain-button" data-refresh-expenses>Obnoviť</button></div>
+    </section>
+    <section class="panel expense-editor" data-expense-editor hidden>
+      <h2 data-expense-editor-title>Pridať výdavok</h2>
+      <form data-expense-form>
+        <label data-expense-label>Čo si platil<input name="label" maxlength="80" placeholder="Napríklad nákup v Lidli"></label>
+        <div class="expense-fields">
+          <label>Suma v €<input name="amount" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal" required></label>
+          <label><span data-expense-payer-label>Kto zaplatil</span><input name="payer" maxlength="40" list="expense-names" required></label>
+          <datalist id="expense-names"></datalist>
+        </div>
+        <div data-expense-split>
+          <label>Kto sa skladá<textarea name="participants" rows="2" placeholder="Napríklad Miro, Zuzka, Samo"></textarea></label>
+          <p class="note">Mená oddeľ čiarkami. Pridaj aj platcu, ak sa má na výdavok skladať.</p>
+          <div class="expense-name-options" data-expense-name-options></div>
+        </div>
+        <label data-expense-recipient hidden>Komu poslal<input name="recipient" maxlength="40" list="expense-names"></label>
+        <label class="expense-planned" data-expense-planned hidden><input type="checkbox" name="paid"> Výdavok je zaplatený</label>
+        <p role="status" class="note" data-expense-form-status></p>
+        <div class="expense-actions"><button type="submit" class="button">Uložiť</button><button type="button" class="button button-secondary" data-expense-cancel>Zrušiť</button></div>
+      </form>
+    </section>
+    <section class="panel expense-settlement" data-expense-settlement hidden>
+      <h2>Kto komu pošle</h2>
+      <p class="note" data-expense-minimum></p>
+      <ul class="expense-list" data-expense-transfers></ul>
+    </section>
+    <section class="panel" data-expense-history hidden>
+      <h2>Prehľad položiek</h2><ul class="expense-list" data-expense-rows></ul>
+    </section>
+  </div>`;
+
+const content = { home, info, stay, program, skipasses, food, weather, packing: packingPage, account, map, expenses };
 
 const snowflakes = Array.from({ length: 12 }, (_, index) => {
   const left = [4, 12, 21, 29, 38, 47, 56, 65, 73, 82, 91, 98][index];
@@ -390,7 +432,7 @@ const snowflakes = Array.from({ length: 12 }, (_, index) => {
 function template(key) {
   const root = hrefFor(key, 'home');
   const primary = ['program', 'skipasses', 'stay', 'food', 'weather', 'map'];
-  const secondary = ['info', 'packing'];
+  const secondary = ['info', 'packing', 'expenses'];
   const navLink = (name, withIcon = true) => `<a href="${hrefFor(key, name)}"${key === name ? ' aria-current="page"' : ''}>${withIcon ? icon(navIcons[name]) : ''}${pages[name][1]}</a>`;
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;
   return `<!doctype html>

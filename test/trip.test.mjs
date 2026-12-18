@@ -11,8 +11,19 @@ test('rozúčtovanie zaplatených výdavkov sedí na cent', () => {
     { state: 'paid', cents: 700, payer: 'SAMO', participants: [] },
   ]), {
     included: 1,
+    minimum: true,
     transfers: [{ from: 'Miro', to: 'Zuzka', cents: 334 }, { from: 'Samo', to: 'Zuzka', cents: 333 }],
   });
+});
+
+test('vyúčtovanie nájde optimálne tri prevody aj keď najväčšie zostatky k sebe nepasujú', () => {
+  const expenses = [['A', 'X', 800], ['B', 'X', 400], ['B', 'Y', 300], ['C', 'Y', 500]]
+    .map(([debtor, creditor, cents]) => ({ state: 'paid', payer: creditor, participants: [debtor], cents }));
+  const result = calculateSettlement(expenses);
+  assert.equal(result.transfers.length, 3);
+  assert.equal(result.minimum, true);
+  const repayments = result.transfers.map(({ from, to, cents }) => ({ state: 'paid', kind: 'transfer', payer: from, participants: [to], cents }));
+  assert.deepEqual(calculateSettlement([...expenses, ...repayments]).transfers, []);
 });
 
 test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout: 15000 }, async (t) => {
@@ -137,8 +148,14 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
   await endpoint('/expenses', { method: 'POST', token: first.token, data: expense, status: 201 });
   const expensePath = `/expenses/${expense.id}`;
   assert.equal((await endpoint('/expenses', { token: second.token })).expenses[0].editable, 1);
-  assert.equal((await endpoint('/expenses')).expenses[0].editable, 0);
+  await endpoint('/expenses', { status: 401 });
   await endpoint(expensePath, { method: 'PUT', token: second.token, data: { ...expense, cents: 1500, revision: 0 } });
   await endpoint(expensePath, { method: 'PUT', token: first.token, data: { ...expense, revision: 0 }, status: 409 });
-  assert.equal((await endpoint('/expenses')).expenses[0].cents, 1500);
+  assert.equal((await endpoint('/expenses', { token: first.token })).expenses[0].cents, 1500);
+  const repayment = { id: crypto.randomUUID(), label: 'Prevod', kind: 'transfer', cents: 750, state: 'paid', payer: 'Zuzka', participants: ['Miro'] };
+  await endpoint('/expenses', { method: 'POST', token: second.token, data: { ...repayment, participants: ['Zuzka'] }, status: 400 });
+  await endpoint('/expenses', { method: 'POST', token: second.token, data: repayment, status: 201 });
+  const symmetric = await endpoint('/expenses', { token: first.token });
+  assert.equal(symmetric.expenses.find(({ id }) => id === repayment.id).kind, 'transfer');
+  assert.deepEqual(calculateSettlement(symmetric.expenses).transfers, []);
 });

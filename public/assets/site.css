@@ -733,6 +733,27 @@ html[data-theme="dark"] .home-copy .button:not(.button-secondary) { color: #1443
 
 #nakupny-zoznam { scroll-margin-top: 85px; }
 .food-shopping-link { margin-block: 0 16px; }
+.expense-page { display: grid; gap: 12px; }
+.expense-page > .button { justify-self: start; }
+[data-expense-status]:empty { display: none; }
+.expense-page h2 { font-size: clamp(1.35rem, 2.4vw, 2rem); }
+.expense-overview { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; }
+.expense-overview > .expense-actions { grid-column: 1 / -1; }
+.expense-overview-total { display: grid; align-self: start; gap: 1px; border-radius: 12px; padding: 8px 12px; background: var(--color-accent-soft); }
+.expense-overview-total strong { color: var(--color-ink); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.expense-actions, .expense-name-options { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.expense-name-options { margin-top: 6px; }
+.expense-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.expense-editor form { max-width: 720px; }
+.expense-editor .expense-planned { display: flex; align-items: center; gap: 8px; }
+.expense-list { list-style: none; margin: 0; padding: 0; width: 100%; }
+.expense-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 10px; padding: 5px 0; border-top: 1px solid var(--color-rule-2); overflow-wrap: anywhere; }
+.expense-row > div { flex: 1 1 180px; }
+.expense-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.expense-settlement { background: var(--ice); }
+@media (max-width: 36rem) {
+  .expense-overview, .expense-fields { grid-template-columns: 1fr; }
+}
 .shopping-feedback { margin-block: 8px 14px; }
 .shopping-feedback:has(p:empty):not(:has(:is(a, button):not([hidden], [hidden] *))) { margin: 0; }
 .shopping-categories { display: grid; gap: 10px; }

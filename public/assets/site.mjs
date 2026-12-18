@@ -1,6 +1,4 @@
-import { calculateSettlement } from './split.mjs';
-
-const assetVersion = '20261219-meal-cards';
+const assetVersion = '20261219-settlement';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -248,145 +246,13 @@ function estimate(root) {
   }).catch(() => { $('[data-meal-budget-note]', root).textContent = 'Hlasovanie za jedlo sa načíta po pripojení spoločného úložiska.'; });
 }
 
-function budgetScreen(root) {
-  const status = $('[data-budget-message]', root);
-  const reload = $('[data-budget-reload]', root);
-  const add = $('[data-budget-add]', root);
-  const table = $('[data-budget-table]', root);
-  const totals = $('[data-budget-totals]', root);
-  const editor = $('[data-expense-editor]', root);
-  const form = $('[data-expense-form]', root);
-  const submit = $('[data-expense-submit]', root);
-  const cancel = $('[data-expense-cancel]', root);
-  const feedback = $('[data-expense-message]', root);
-  const signIn = $('[data-budget-sign-in]', root);
-  let editing = null;
-  let draftId = null;
-
-  function edit(expense, show = true) {
-    editing = expense;
-    draftId = null;
-    form.reset();
-    editor.hidden = !show;
-    message(feedback, 'Položky vidí každý návštevník. Pri platcovi stačí prezývka.');
-    if (expense) {
-      form.elements.label.value = expense.label;
-      form.elements.amount.value = (expense.cents / 100).toFixed(2);
-      form.elements.payer.value = expense.payer;
-      form.elements.state.value = expense.state;
-      form.elements.participants.value = expense.participants.join(', ');
-    }
-    $('[data-editor-title]', root).textContent = expense ? 'Upraviť výdavok' : 'Pridať výdavok';
-    if (show) form.elements.label.focus();
-  }
-
-  function render(expenses) {
-    const rows = $('[data-expenses]', root);
-    rows.replaceChildren();
-    const byPayer = new Map();
-    let total = 0;
-    for (const expense of expenses) {
-      const { label, payer, cents, state, editable, participants } = expense;
-      const row = rows.insertRow();
-      const payerKey = payer.toLocaleLowerCase('sk');
-      const group = byPayer.get(payerKey) ?? { name: payer, cents: 0 };
-      group.cents += cents;
-      byPayer.set(payerKey, group);
-      total += cents;
-      const share = participants.length ? `${participants.join(', ')} (${euros.format(Math.floor(cents / participants.length) / 100)}${cents % participants.length ? ' až ' + euros.format(Math.ceil(cents / participants.length) / 100) : ''} na osobu)` : 'Nerozdelené';
-      for (const [heading, value] of [['Položka', label], ['Suma', euros.format(cents / 100)], ['Platí', payer], ['Rozdelenie', share], ['Stav', state === 'paid' ? 'Zaplatené' : 'Plánované']]) {
-        const cell = row.insertCell();
-        cell.dataset.column = heading;
-        cell.textContent = value;
-      }
-      const action = row.insertCell();
-      if (editable) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'plain-button';
-        button.textContent = 'Upraviť';
-        button.setAttribute('aria-label', `Upraviť položku ${label}`);
-        button.addEventListener('click', () => edit(expense));
-        action.append(button);
-      }
-    }
-    $('[data-budget-total]', root).textContent = euros.format(total / 100);
-    const payerList = $('[data-by-payer]', root);
-    payerList.replaceChildren(...[...byPayer.values()].map(({ name, cents }) => {
-      const line = document.createElement('p');
-      line.textContent = `${name} – ${euros.format(cents / 100)}`;
-      return line;
-    }));
-    totals.hidden = !expenses.length;
-    table.hidden = !expenses.length;
-    const settlement = $('[data-settlement]', root);
-    const { transfers, included } = calculateSettlement(expenses);
-    settlement.hidden = !included;
-    const details = transfers.map(({ from, to, cents }) => `${from} pošle ${euros.format(cents / 100)} → ${to}`);
-    $('[data-settlement-list]', root).replaceChildren(...(details.length ? details : ['Zadané zaplatené položky sú vyrovnané.']).map((line) => {
-      const item = document.createElement('li');
-      item.textContent = line;
-      return item;
-    }));
-  }
-
-  async function refresh(success = '') {
-    reload.disabled = true;
-    message(status, 'Načítavam spoločný rozpočet…');
-    try {
-      let data;
-      try { data = await api('/expenses'); }
-      catch (error) {
-        if (error.status !== 401) throw error;
-        saveToken('');
-        data = await api('/expenses');
-      }
-      render(data.expenses);
-      add.hidden = !token;
-      if (!token) editor.hidden = true;
-      signIn.hidden = Boolean(token);
-      message(status, success || (data.expenses.length ? '' : 'V rozpočte zatiaľ nie sú žiadne položky.'));
-    } catch (error) { message(status, error.message, true); }
-    finally { reload.disabled = false; }
-  }
-
-  if (!apiBase) { message(status, offline, true); return; }
-  reload.hidden = false;
-  reload.addEventListener('click', () => refresh());
-  add.addEventListener('click', () => edit(null));
-  cancel.addEventListener('click', () => { edit(null, false); add.focus(); });
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (submit.disabled) return;
-    submit.disabled = true;
-    cancel.disabled = true;
-    message(feedback, 'Ukladám položku…');
-    const fields = new FormData(form);
-    const body = {
-      label: fields.get('label'), cents: Math.round(form.elements.amount.valueAsNumber * 100),
-      payer: fields.get('payer'), state: fields.get('state'),
-      participants: fields.get('participants').split(/[,;\n]+/).map((name) => name.trim()).filter(Boolean),
-    };
-    const expenseId = editing?.id;
-    try {
-      if (expenseId) await api(`/expenses/${expenseId}`, { method: 'PUT', body: { ...body, revision: editing.revision } });
-      else {
-        draftId ??= crypto.randomUUID();
-        await api('/expenses', { method: 'POST', body: { ...body, id: draftId } });
-      }
-      edit(null, false);
-      await refresh('Položka je uložená.');
-    } catch (error) { message(feedback, error.message, true); }
-    finally { submit.disabled = false; cancel.disabled = false; }
-  });
-  refresh();
-}
-
 appearanceControls();
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
-if ($('[data-budget]')) budgetScreen($('[data-budget]'));
+if ($('[data-expense-page]')) import(`./expenses.mjs?v=${assetVersion}`).then(({ expensePage }) => {
+  expensePage($('[data-expense-page]'), { api, token, message });
+});
 if ($('[data-forecast]')) import(`./weather.mjs?v=${assetVersion}`).then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));
 if ($('[data-packing]')) import(`./group-plan.mjs?v=${assetVersion}`).then(({ packing, gear }) => {
   const options = { api, token, hasBackend: Boolean(apiBase), message, onSessionExpired: () => saveToken('') };

@@ -155,27 +155,37 @@ async function saveExpense(request, db, account, id) {
   const data = await body(request);
   const label = requiredText(data.label, 1, 80, 'Zadaj názov položky do 80 znakov.');
   const payer = requiredText(data.payer, 1, 40, 'Zadaj, kto platí, do 40 znakov.');
-  const { cents, state } = data;
+  const { cents, state, kind = 'expense' } = data;
   const participants = expenseParticipants(data.participants ?? []);
   if (!Number.isSafeInteger(cents) || cents < 1 || cents > 10000000) throw new RequestError(400, 'Zadaj sumu od 0,01 do 100 000 €.');
   if (state !== 'planned' && state !== 'paid') throw new RequestError(400, 'Zvoľ platný stav položky.');
+  if (!['expense', 'transfer'].includes(kind)) throw new RequestError(400, 'Zvoľ výdavok alebo prevod.');
+  const names = JSON.parse(participants);
+  if (kind === 'transfer' && (state !== 'paid' || names.length !== 1 ||
+    names[0].normalize('NFKC').toLocaleLowerCase('sk') === payer.normalize('NFKC').toLocaleLowerCase('sk'))) {
+    throw new RequestError(400, 'Pri prevode zadaj odosielateľa a jedného iného príjemcu.');
+  }
+  if (kind === 'expense' && state === 'paid' && !names.length) throw new RequestError(400, 'Pridaj aspoň jedného účastníka.');
 
   if (id) {
     if (!Number.isInteger(data.revision) || data.revision < 0) throw new RequestError(400, 'Obnov rozpočet a otvor položku znova.');
-    const result = await db.prepare(`UPDATE expenses SET label = ?, cents = ?, payer = ?, state = ?, participants = ?, revision = revision + 1
-      WHERE id = ? AND revision = ?`).bind(label, cents, payer, state, participants, id, data.revision).run();
+    const result = await db.prepare(`UPDATE expenses SET label = ?, cents = ?, payer = ?, state = ?, participants = ?, kind = ?, revision = revision + 1
+      WHERE id = ? AND revision = ?`).bind(label, cents, payer, state, participants, kind, id, data.revision).run();
     if (!result.meta.changes) throw new RequestError(409, 'Položku medzitým niekto zmenil. Obnov rozpočet a skontroluj aktuálnu verziu.');
     return { id, revision: data.revision + 1 };
   }
 
   if (!idPattern.test(data.id ?? '')) throw new RequestError(400, 'Položka má neplatný identifikátor.');
-  const inserted = await db.prepare(`INSERT INTO expenses (id, account_id, label, cents, payer, state, participants)
-    SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM expenses) < 1000
+  const inserted = await db.prepare(`INSERT INTO expenses (id, account_id, label, cents, payer, state, participants, kind)
+    SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM expenses) < 1000
     AND (SELECT COUNT(*) FROM expenses WHERE account_id = ?) < 100
-    ON CONFLICT (id) DO NOTHING`).bind(data.id, account.id, label, cents, payer, state, participants, account.id).run();
+    ON CONFLICT (id) DO NOTHING`).bind(data.id, account.id, label, cents, payer, state, participants, kind, account.id).run();
   if (!inserted.meta.changes) {
-    const existing = await db.prepare('SELECT account_id FROM expenses WHERE id = ?').bind(data.id).first();
-    if (existing?.account_id !== account.id) throw new RequestError(409, 'Položku sa nepodarilo pridať. Dosiahol sa limit alebo položka už existuje.');
+    const existing = await db.prepare('SELECT account_id, label, cents, payer, state, participants, kind FROM expenses WHERE id = ?').bind(data.id).first();
+    if (existing?.account_id !== account.id || existing.label !== label || existing.cents !== cents ||
+      existing.payer !== payer || existing.state !== state || existing.participants !== participants || existing.kind !== kind) {
+      throw new RequestError(409, 'Položku sa nepodarilo pridať. Obnov zoznam a skontroluj uložené výdavky.');
+    }
   }
   return { id: data.id };
 }
@@ -485,10 +495,10 @@ async function handle(request, env) {
       return send(request, { checked });
     }
     if (route === 'GET /api/expenses') {
-      const account = await identify(request, db, false);
-      const { results } = await db.prepare(`SELECT id, label, cents, payer, state, participants, revision, CAST(? AS INTEGER) AS editable
-        FROM expenses ORDER BY created_at DESC, id DESC`).bind(account ? 1 : 0).all();
-      return send(request, { expenses: results.map((expense) => ({ ...expense, participants: JSON.parse(expense.participants) })) });
+      const account = await identify(request, db);
+      const { results } = await db.prepare(`SELECT id, label, cents, payer, state, participants, kind, revision, 1 AS editable
+        FROM expenses ORDER BY created_at DESC, id DESC`).all();
+      return send(request, { viewer: account.name, expenses: results.map((expense) => ({ ...expense, participants: JSON.parse(expense.participants) })) });
     }
     if (route === 'POST /api/expenses') return send(request, await saveExpense(request, db, await identify(request, db)), 201);
     const expenseId = pathname.match(/^\/api\/expenses\/([^/]+)$/)?.[1];
