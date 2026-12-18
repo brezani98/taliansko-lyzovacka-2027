@@ -1,6 +1,6 @@
 import { calculateSettlement } from './split.mjs';
 
-const assetVersion = '20261218-sunshine3';
+const assetVersion = '20261218-layout1';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -82,12 +82,28 @@ function countdown(root) {
   const title = $('[data-countdown-title]', root);
   const summary = $('[data-countdown-summary]', root);
   const departure = new Date(root.dataset.departure).getTime();
+  const daysOnly = root.hasAttribute('data-days-only');
+  const slovakDate = new Intl.DateTimeFormat('sk-SK', { timeZone: 'Europe/Bratislava', year: 'numeric', month: 'numeric', day: 'numeric' });
+  function calendarDay(timestamp) {
+    const parts = Object.fromEntries(slovakDate.formatToParts(timestamp).map(({ type, value }) => [type, value]));
+    return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+  }
+  const departureDay = calendarDay(departure);
   function tick() {
-    const remaining = Math.max(0, Math.ceil((departure - Date.now()) / 1000));
-    const values = [Math.floor(remaining / 86400), Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60];
-    numbers.forEach((element, index) => { element.textContent = digits.format(values[index]); });
-    summary.textContent = `Dni: ${values[0]}, hodiny: ${values[1]}, minúty: ${values[2]}, sekundy: ${values[3]}.`;
-    if (remaining > 0) setTimeout(tick, 1000);
+    const now = Date.now();
+    const remaining = Math.max(0, Math.ceil((departure - now) / 1000));
+    if (daysOnly) {
+      const days = Math.max(0, (departureDay - calendarDay(now)) / 86400000);
+      numbers[0].textContent = String(days);
+      const unit = days === 1 ? 'deň' : days >= 2 && days <= 4 ? 'dni' : 'dní';
+      $('[data-clock-unit]', root).textContent = unit;
+      summary.textContent = days > 0 ? `Do odchodu ${days} ${unit}.` : 'Termín odchodu nastal.';
+    } else {
+      const values = [Math.floor(remaining / 86400), Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60];
+      numbers.forEach((element, index) => { element.textContent = digits.format(values[index]); });
+      summary.textContent = `Dni: ${values[0]}, hodiny: ${values[1]}, minúty: ${values[2]}, sekundy: ${values[3]}.`;
+    }
+    if (remaining > 0) setTimeout(tick, daysOnly ? Math.min(60000, remaining * 1000) : 1000);
     else title.textContent = 'Termín odchodu nastal';
   }
   tick();

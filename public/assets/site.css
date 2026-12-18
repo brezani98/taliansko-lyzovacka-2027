@@ -532,6 +532,10 @@ h3 { font-family: var(--font-body); font-weight: 650; letter-spacing: normal; }
 .home-visual .clock > div:first-child { padding-left: 0; border: 0; }
 .home-visual .clock-number { font-family: var(--font-body); font-size: clamp(1.65rem, 2.8vw, 2.35rem); font-weight: 600; }
 .home-visual .clock-note { border-top: 1px solid var(--color-rule); padding-top: 8px; }
+.home-visual [data-days-only] .clock { grid-template-columns: 1fr; }
+.home-visual [data-days-only] .clock > div { display: flex; justify-content: center; align-items: baseline; gap: .45em; }
+.camera-image > * { grid-area: 1 / 1; }
+.camera-loading { z-index: 1; padding: 6px 12px; border-radius: var(--radius-pill); color: #edf7ff; background: #0e2336; }
 .home-overview > h2 { margin-bottom: 14px; }
 .intro-card { background: var(--color-mint, #d7eddf); border-radius: 22px; }
 body[data-page="stay"] .intro-card, body[data-page="food"] .intro-card { background: var(--color-coral, #ffb8b3); }

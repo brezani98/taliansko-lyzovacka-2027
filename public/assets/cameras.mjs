@@ -52,6 +52,7 @@ async function loadPhoto(src) {
 
 export function cameraTimeline(card) {
   const image = card.querySelector('img');
+  const loading = card.querySelector('[data-camera-loading]');
   const error = card.querySelector('[data-camera-error]');
   const timeline = card.querySelector('[data-camera-timeline]');
   const status = card.querySelector('[data-camera-status]');
@@ -70,12 +71,14 @@ export function cameraTimeline(card) {
   timeline.hidden = false;
 
   function showImage(available) {
+    loading.hidden = true;
     image.hidden = !available;
     error.hidden = available;
   }
   image.addEventListener('load', () => showImage(true));
   image.addEventListener('error', () => showImage(false));
   if (image.complete) showImage(image.naturalWidth > 0);
+  else loading.hidden = false;
 
   function select(position) {
     index = position;
@@ -87,7 +90,11 @@ export function cameraTimeline(card) {
     const liveLabel = frames.length > 1 ? 'Aktuálna snímka' : 'Aktuálna snímka · Archív je dočasne nedostupný.';
     const label = frame.live ? liveLabel : `${prefix}${date} ${frame.time}`;
     image.classList.toggle('camera-panorama', Boolean(frame.panorama));
-    if (image.src !== frame.imageSrc) image.src = frame.imageSrc;
+    if (image.src !== frame.imageSrc) {
+      error.hidden = true;
+      loading.hidden = false;
+      image.src = frame.imageSrc;
+    }
     if (status.textContent !== label) status.textContent = label;
     counter.textContent = `${index + 1} / ${frames.length}`;
     range.max = String(frames.length - 1);

@@ -14,7 +14,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261218-motion1';
+const assetVersion = '20261218-layout1';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -52,7 +52,7 @@ const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , nam
 const note = (body) => `<p class="note">${body}</p>`;
 const labels = ['dní', 'hodín', 'minút', 'sekúnd'];
 const navIcons = { info: 'info', program: 'calendar', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map' };
-const quickLinks = ['program', 'map', 'stay', 'food'];
+const quickLinks = ['packing', 'map', 'stay', 'food'];
 const departureDate = new Date(trip.departure);
 const departureTime = new Intl.DateTimeFormat('sk-SK', {
   dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Bratislava',
@@ -71,10 +71,10 @@ const home = () => `
       <div class="home-visual">
         <svg class="home-edge" viewBox="0 0 32 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H12C30 72 2 122 13 198S29 323 10 400H0Z"></path></svg>
         <img class="home-image" src="./assets/julske-alpy.jpg" width="1536" height="1024" alt="Ilustračný zimný pohľad na zasnežené vrcholy a lesy Julských Álp" fetchpriority="high">
-        <section class="countdown" aria-labelledby="countdown-caption" data-departure="${trip.departure}">
+        <section class="countdown" aria-labelledby="countdown-caption" data-departure="${trip.departure}"${trip.departureConfirmed ? '' : ' data-days-only'}>
           <div class="countdown-card">
             <h2 id="countdown-caption" data-countdown-title>Do odchodu</h2>
-            <div class="clock" aria-hidden="true">${labels.map((label, index) => `<div><span class="clock-number" data-clock="${index}">…</span><span>${label}</span></div>`).join('')}</div>
+            <div class="clock" aria-hidden="true">${(trip.departureConfirmed ? labels : labels.slice(0, 1)).map((label, index) => `<div><span class="clock-number" data-clock="${index}">…</span><span data-clock-unit>${label}</span></div>`).join('')}</div>
             <p data-countdown-summary class="visually-hidden">Odchod ${escape(departureDay.format(departureDate))}.</p>
             <p class="clock-note">${trip.departureConfirmed ? escape(departureTime.format(departureDate)) : 'Presný čas odchodu upresníme.'}</p>
           </div>
@@ -148,6 +148,7 @@ const weatherLocations = [
 const cameraCard = (r, index) => `<article class="camera-card" id="kamera-${r.id}"${index ? ' hidden' : ''} data-camera="${r.id}" data-camera-archive="${escape(JSON.stringify(r.cameraArchive))}" data-camera-limit="${cameraFrameCount}">
     <div class="camera-head"><div><h2>Webkamera</h2><p>${r.cameraLabel}</p></div></div>
     <div class="camera-image"><img src="${escape(r.cameraImage)}" alt="Webkamera, ${r.name}, ${r.cameraLabel}" loading="lazy" decoding="async">
+      <p class="camera-loading" data-camera-loading role="status" hidden>Načítavam záber…</p>
       <div class="camera-error" data-camera-error hidden><p>Snímka je dočasne nedostupná.</p>${external(r.cameraPage, 'Otvoriť kameru', 'button button-secondary')}</div>
     </div>
     <div class="camera-timeline" data-camera-timeline hidden>
@@ -166,7 +167,6 @@ const cameraCard = (r, index) => `<article class="camera-card" id="kamera-${r.id
 const weather = () => `${intro('Počasie', 'cloud')}
   <div class="container content-section weather-layout" data-forecast data-points="${escape(JSON.stringify(weatherLocations.flatMap((location) => location.points.map((point) => ({ ...point, locationId: location.id })))))}">
     <div class="segmented-control" role="group" aria-label="Lokalita">${weatherLocations.map(({ id, name }, index) => `<button class="button button-secondary" data-weather-location="${id}" type="button" aria-pressed="${index === 0}">${name}</button>`).join('')}</div>
-    <section class="weather-cameras" id="kamery">${resorts.map(cameraCard).join('')}</section>
     <section class="weather-forecast">
       <h2>Predpoveď počasia</h2>
       <div class="weather-options">
@@ -184,6 +184,7 @@ const weather = () => `${intro('Počasie', 'cloud')}
       <p class="attribution">${external('https://open-meteo.com/', 'Open-Meteo')} · ${external('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}</p>
       <noscript><p>Predpoveď potrebuje JavaScript.</p></noscript>
     </section>
+    <section class="weather-cameras" id="kamery">${resorts.map(cameraCard).join('')}</section>
   </div>`;
 
 const food = () => `${intro('Predbežný jedálniček', foodPhoto)}
@@ -258,11 +259,14 @@ const navigation = () => section('Navigácia', `<ul class="destination-list">${d
   </a>
 </li>`).join('')}</ul>`, 'navigacia');
 
-const map = () => `${intro('Mapa a strediská', 'map', local('#navigacia', `${icon('navigation')} Navigácia`, 'button button-secondary'))}
-  ${pisteMaps()}
+const map = () => `${intro('Mapa a strediská', 'map', [
+    local('#navigacia', `${icon('navigation')} Navigácia`, 'button button-secondary'),
+    local('#mapa-okolia', `${icon('map')} Mapa okolia`, 'button button-secondary'),
+    local('#zjazdovky', `${icon('mountain')} Zjazdovky`, 'button button-secondary'),
+  ].join(''))}
   ${navigation()}
   <div class="container content-section map-layout" data-group-map data-places="${escape(JSON.stringify([...destinations, apresSki].map(({ id, name, place, coordinates }) => ({ id, name, place, coordinates }))))}">
-    <section class="map-panel panel" aria-labelledby="map-title">
+    <section class="map-panel panel" id="mapa-okolia" aria-labelledby="map-title">
       <h2 id="map-title">Ubytovanie a strediská</h2>
       <div class="map-controls" role="group" aria-label="Miesta na mape">${[
         ['all', 'Celá oblasť', 'map'], ['stay', 'Ubytovanie', 'house'], ...resorts.map(({ id, name }) => [id, name, 'mountain']),
@@ -270,7 +274,7 @@ const map = () => `${intro('Mapa a strediská', 'map', local('#navigacia', `${ic
       ].map(([id, name, symbol]) => `<button class="button button-secondary"${id === apresSki.id ? ` id="${id}"` : ''} data-view="${id}" aria-pressed="${id === 'all'}" type="button">${icon(symbol)}${name}</button>`).join('')}</div>
       <div class="map-canvas" data-map-canvas aria-label="Interaktívna mapa stredísk"></div>
       <ul class="map-legend" data-map-legend hidden><li class="legend-easy">Ľahká zjazdovka</li><li class="legend-mid">Stredná</li><li class="legend-hard">Ťažká</li><li class="legend-unknown">Bez klasifikácie</li><li class="legend-lift">Lanovka alebo vlek</li></ul>
-      <p class="note" data-tile-status hidden>Podklad je nedostupný. Použi mapy zjazdoviek vyššie.</p>
+      <p class="note" data-tile-status hidden>Podklad je nedostupný. ${local('#zjazdovky', 'Pozri si mapy zjazdoviek.', 'text-link')}</p>
       <noscript><p>Na interaktívnu mapu povoľ JavaScript.</p></noscript>
     </section>
     <aside class="map-sidebar">
@@ -282,6 +286,7 @@ const map = () => `${intro('Mapa a strediská', 'map', local('#navigacia', `${ic
     </section>
     </aside>
   </div>
+  ${pisteMaps()}
   ${resortDetails()}`;
 
 const content = { home, info, stay, program, food, weather, packing: packingPage, account, map };

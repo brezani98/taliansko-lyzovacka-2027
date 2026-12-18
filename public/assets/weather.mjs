@@ -1,4 +1,4 @@
-import { cameraTimeline } from './cameras.mjs';
+import { cameraTimeline } from './cameras.mjs?v=20261218-layout1';
 
 const measurement = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 1 });
 
