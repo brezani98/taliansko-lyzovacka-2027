@@ -14,7 +14,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261218-layout1';
+const assetVersion = '20261218-weather-select';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -166,7 +166,12 @@ const cameraCard = (r, index) => `<article class="camera-card" id="kamera-${r.id
 
 const weather = () => `${intro('Počasie', 'cloud')}
   <div class="container content-section weather-layout" data-forecast data-points="${escape(JSON.stringify(weatherLocations.flatMap((location) => location.points.map((point) => ({ ...point, locationId: location.id })))))}">
-    <div class="segmented-control" role="group" aria-label="Lokalita">${weatherLocations.map(({ id, name }, index) => `<button class="button button-secondary" data-weather-location="${id}" type="button" aria-pressed="${index === 0}">${name}</button>`).join('')}</div>
+    <div class="weather-location">
+      <label for="weather-location">Lokalita</label>
+      <select id="weather-location" data-weather-location>
+        ${weatherLocations.map(({ id, name }) => `<option value="${id}">${name}</option>`).join('')}
+      </select>
+    </div>
     <section class="weather-forecast">
       <h2>Predpoveď počasia</h2>
       <div class="weather-options">

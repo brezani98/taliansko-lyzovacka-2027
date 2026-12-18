@@ -59,7 +59,7 @@ function forecastCard(forecast, index, hourly) {
 
 export async function weatherForecast(root) {
   const points = JSON.parse(root.dataset.points);
-  const locations = [...root.querySelectorAll('[data-weather-location]')];
+  const locationSelect = root.querySelector('[data-weather-location]');
   const stations = [...root.querySelectorAll('[data-weather-station]')];
   const periods = [...root.querySelectorAll('[data-weather-period]')];
   const cameraSection = root.querySelector('.weather-cameras');
@@ -69,14 +69,13 @@ export async function weatherForecast(root) {
   const retry = root.querySelector('[data-forecast-retry]');
   const stationControl = root.querySelector('[data-weather-stations]');
   const activeCameras = new Map();
-  let selectedLocation = locations[0].dataset.weatherLocation;
   let selectedStation = 'lower';
   let period = 'daily';
   let model;
   let failed = false;
 
   function render() {
-    const available = points.filter(({ locationId }) => locationId === selectedLocation);
+    const available = points.filter(({ locationId }) => locationId === locationSelect.value);
     stationControl.hidden = available.length < 2;
     const point = available.find(({ station }) => station === selectedStation) ?? available[0];
     const hourly = period === 'hourly';
@@ -103,8 +102,7 @@ export async function weatherForecast(root) {
   }
 
   function selectLocation(id) {
-    selectedLocation = id;
-    locations.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.weatherLocation === id)));
+    locationSelect.value = id;
     const selected = cameras.find((camera) => camera.dataset.camera === id);
     cameraSection.hidden = !selected;
     for (const camera of cameras) camera.hidden = camera !== selected;
@@ -121,7 +119,7 @@ export async function weatherForecast(root) {
     return Boolean(linked);
   }
 
-  for (const button of locations) button.addEventListener('click', () => selectLocation(button.dataset.weatherLocation));
+  locationSelect.addEventListener('change', () => selectLocation(locationSelect.value));
   for (const button of stations) button.addEventListener('click', () => {
     selectedStation = button.dataset.weatherStation;
     stations.forEach((station) => station.setAttribute('aria-pressed', String(station === button)));
@@ -132,7 +130,7 @@ export async function weatherForecast(root) {
     periods.forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
     render();
   });
-  if (!selectLinkedCamera()) selectLocation(selectedLocation);
+  if (!selectLinkedCamera()) selectLocation(locationSelect.value);
   window.addEventListener('hashchange', selectLinkedCamera);
 
   const query = new URLSearchParams({
