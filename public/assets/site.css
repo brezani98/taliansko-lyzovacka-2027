@@ -338,20 +338,41 @@ body[data-page="food"] .intro-card, body[data-page="packing"] .intro-card { back
 
 .segmented-control, .map-controls { display: flex; flex-wrap: wrap; gap: 7px; }
 .weather-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 2.5vw, 28px); }
-.weather-location { display: grid; gap: 5px; width: min(100%, 19rem); }
-.weather-location label { color: var(--color-ink); font-size: .9rem; font-weight: 650; }
-.weather-location select {
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 14px;
-  border: 1px solid var(--color-focus);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-hi);
-  font-weight: 650;
-  cursor: pointer;
+.weather-location-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.weather-location-card {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 8px;
+  min-height: 150px;
+  padding: 16px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--color-well);
+  color: var(--color-ink);
+  text-align: left;
 }
-.weather-location option { background: var(--color-well); color: var(--color-ink); }
+.weather-location-card strong { font-family: var(--font-display); font-size: clamp(1.25rem, 2.4vw, 1.8rem); line-height: 1.15; }
+.weather-location-card [data-weather-preview] { color: var(--color-ink-2); font-size: .9rem; }
+.weather-location-card[aria-pressed="true"] { border-color: var(--color-focus); background: var(--color-accent-soft); }
+.weather-location-arrows { display: none; }
+.weather-location-arrows button:first-child .icon { rotate: 180deg; }
+.weather-location-arrows button[aria-disabled="true"] { opacity: .48; cursor: default; }
+.weather-location-arrows button { background: var(--color-well); border: 1px solid var(--color-rule); }
+
+@media (max-width: 44rem) {
+  .weather-location-track {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 88%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 4px;
+    scrollbar-width: none;
+  }
+  .weather-location-card { min-height: 142px; scroll-snap-align: center; }
+  .weather-location-arrows { display: flex; justify-content: flex-end; gap: 8px; margin-top: 5px; }
+}
 .weather-cameras { width: min(100%, 820px); }
 .weather-options { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: 12px; }
 .forecast-resort { margin-top: 14px; }
@@ -567,6 +588,36 @@ html[data-theme="dark"] .home-copy .button:not(.button-secondary) { color: #1443
   .home-edge { display: none; }
   .home-visual .countdown { inset: auto auto 12px 12px; width: min(370px, calc(100% - 24px)); }
 }
+
+@media (max-width: 36rem) {
+  body[data-page="home"] main { padding-bottom: 12px; }
+  .home-hero { margin-top: 12px; }
+  .home-copy { padding: 18px 20px; }
+  .home-copy h1 { font-size: clamp(2.15rem, 9.5vw, 3.2rem); }
+  .home-date { margin-top: 12px; gap: 2px; font-size: 1rem; }
+  .home-copy .actions { margin-top: 12px; }
+  .home-visual { min-height: clamp(170px, 26svh, 225px); }
+  .home-visual .countdown-card { padding: 10px 12px; }
+  .home-visual .clock { margin: 4px 0; }
+  .home-visual .clock-note { padding-top: 4px; font-size: .8rem; }
+  .home-overview { margin-block: 14px 0; }
+  .home-overview > h2 { margin-bottom: 8px; }
+  .quick-links { gap: 6px; }
+  .quick-links a { min-height: 48px; }
+}
+
+.schedule-note { margin-bottom: 16px; color: var(--color-muted); }
+.schedule > li { position: relative; border-inline-start: 4px solid var(--day-color, var(--color-rule)); }
+.schedule > [data-day-type="travel"] { grid-column: 1 / -1; --day-color: var(--color-accent); background: var(--color-accent-soft); }
+.schedule > [data-day-type="sella"] { --day-color: #39978c; }
+.schedule > [data-day-type="tarvisio"] { --day-color: #c0668b; }
+.schedule > [data-day-type="flexible"] { --day-color: #6684aa; }
+.schedule > [data-day-type="outing"] { --day-color: #c78953; }
+.schedule > [data-day-type="tarvisio"] .tile-icon { background: var(--color-coral); }
+.schedule > [data-day-type="outing"] .tile-icon { background: var(--warm); color: var(--warm-ink); }
+.schedule h3 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.26rem, 2vw, 1.64rem); }
+.schedule-link { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; margin-top: 4px; font-weight: 650; color: var(--color-accent-hi); }
+.schedule-link .icon { width: 16px; height: 16px; }
 
 /* Shared motion for arrivals, feedback and newly opened content. */
 :root {

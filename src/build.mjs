@@ -14,7 +14,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261218-weather-select';
+const assetVersion = '20261218-weather-cards';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -45,10 +45,28 @@ const intro = (title, visual, actions = '', subtitle = '') => `<header class="pa
 const section = (title, body, id = '', hideTitle = false) => `<section class="container content-section"${id ? ` id="${id}"` : ''}><h2${hideTitle ? ' class="visually-hidden"' : ''}>${title}</h2>${body}</section>`;
 const text = (tag, body, css = '') => `<${tag}${css ? ` class="${css}"` : ''}>${escape(body)}</${tag}>`;
 const panel = (title, content) => `<article class="panel"><h3>${title}</h3>${content}</article>`;
-const dayIcon = (index) => index === 0 || index === 7 ? 'car' : index === 6 ? 'map' : 'mountain';
 const longDay = new Intl.DateTimeFormat('sk-SK', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const formattedDay = (date) => longDay.format(new Date(date));
-const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , name, desc], index) => `<li><span class="tile-icon">${icon(dayIcon(index))}</span><div class="schedule-entry"><time datetime="${date}">${formattedDay(date)}</time>${text('h3', name)}${text('p', desc)}</div></li>`).join('')}</ol>`;
+const programDays = [
+  { type: 'travel', symbol: 'car', link: ['../mapa/#navigacia', 'Navigácia'] },
+  { type: 'sella', symbol: 'mountain', link: ['../mapa/#sella-nevea-mapa', 'Mapa zjazdoviek'] },
+  { type: 'tarvisio', symbol: 'mountain', link: ['../mapa/#tarvisio-mapa', 'Mapa zjazdoviek'] },
+  { type: 'sella', symbol: 'mountain' },
+  { type: 'tarvisio', symbol: 'mountain' },
+  { type: 'flexible', symbol: 'cloud', link: ['../pocasie/', 'Predpoveď'] },
+  { type: 'outing', symbol: 'map', link: ['../mapa/#vylety', 'Tipy na výlety'] },
+  { type: 'travel', symbol: 'house' },
+];
+const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , name, desc], index) => {
+  const { type, symbol, link } = programDays[index];
+  return `<li data-day-type="${type}">
+    <span class="tile-icon">${icon(symbol)}</span>
+    <div class="schedule-entry"><time datetime="${date}">${formattedDay(date)}</time>
+      ${text('h3', name)}${text('p', desc)}
+      ${link ? local(link[0], `${link[1]} ${icon('arrow')}`, 'schedule-link') : ''}
+    </div>
+  </li>`;
+}).join('')}</ol>`;
 const note = (body) => `<p class="note">${body}</p>`;
 const labels = ['dní', 'hodín', 'minút', 'sekúnd'];
 const navIcons = { info: 'info', program: 'calendar', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map' };
@@ -108,9 +126,8 @@ const stay = () => `${intro(trip.stay.name, 'house', local('../mapa/#navigacia',
   ${section('Terasa', '<div class="panel"><p>Gril a sedenie pre 10 až 12 ľudí.</p></div>', 'terasa')}
   ${trip.stay.photos.length ? section('Fotografie apartmánu', `<div class="stay-gallery">${trip.stay.photos.map((photo) => photograph('../', photo)).join('')}</div>`, 'fotografie') : ''}`;
 
-const program = () => `${intro('Program', 'calendar')}
-  ${section('Plán po dňoch', rowDays(days) + text('p', 'Poradie lyžiarskych dní závisí od počasia a prevádzky lanoviek.', 'note'), '', true)}
-  ${section('Počasie a výlety', `<div class="actions">${action('program', 'weather', 'Predpoveď')}${local('../mapa/#vylety', 'Výlety', 'button button-secondary')}</div>`, '', true)}`;
+const program = () => `${intro('Program', 'calendar', '', trip.dates)}
+  ${section('Plán po dňoch', text('p', 'Poradie lyžiarskych dní závisí od počasia a prevádzky lanoviek.', 'schedule-note') + rowDays(days), '', true)}`;
 
 const pisteMaps = () => section('Mapy zjazdoviek', `<div data-piste-maps>
   <div class="segmented-control" role="group" aria-label="Mapa strediska" data-piste-switch hidden>${resorts.map((r, index) => `<button type="button" class="button button-secondary" data-piste-select="${r.id}" aria-controls="${r.id}-mapa" aria-pressed="${index === 0}">${r.name}</button>`).join('')}</div>
@@ -167,12 +184,19 @@ const cameraCard = (r, index) => `<article class="camera-card" id="kamera-${r.id
 const weather = () => `${intro('Počasie', 'cloud')}
   <div class="container content-section weather-layout" data-forecast data-points="${escape(JSON.stringify(weatherLocations.flatMap((location) => location.points.map((point) => ({ ...point, locationId: location.id })))))}">
     <div class="weather-location">
-      <label for="weather-location">Lokalita</label>
-      <select id="weather-location" data-weather-location>
-        ${weatherLocations.map(({ id, name }) => `<option value="${id}">${name}</option>`).join('')}
-      </select>
+      <div class="weather-location-track" role="group" aria-label="Lokalita predpovede" data-weather-track>
+        ${weatherLocations.map(({ id, name }, index) => `<button class="weather-location-card" type="button" data-weather-location="${id}" aria-pressed="${index === 0}" aria-controls="predpoved" aria-label="${name}">
+          <span class="tile-icon">${icon(index === 2 ? 'house' : 'mountain')}</span>
+          <strong>${name}</strong>
+          <span data-weather-preview>Načítavam predpoveď…</span>
+        </button>`).join('')}
+      </div>
+      <div class="weather-location-arrows" aria-label="Listovanie lokalitami" role="group">
+        <button class="icon-button" type="button" data-weather-step="-1" aria-label="Predchádzajúca lokalita" aria-disabled="true">${icon('arrow')}</button>
+        <button class="icon-button" type="button" data-weather-step="1" aria-label="Nasledujúca lokalita">${icon('arrow')}</button>
+      </div>
     </div>
-    <section class="weather-forecast">
+    <section class="weather-forecast" id="predpoved">
       <h2>Predpoveď počasia</h2>
       <div class="weather-options">
         <div class="segmented-control" role="group" aria-label="Stanica" data-weather-stations>

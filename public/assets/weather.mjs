@@ -59,7 +59,9 @@ function forecastCard(forecast, index, hourly) {
 
 export async function weatherForecast(root) {
   const points = JSON.parse(root.dataset.points);
-  const locationSelect = root.querySelector('[data-weather-location]');
+  const track = root.querySelector('[data-weather-track]');
+  const locationCards = [...track.querySelectorAll('[data-weather-location]')];
+  const stepButtons = [...root.querySelectorAll('[data-weather-step]')];
   const stations = [...root.querySelectorAll('[data-weather-station]')];
   const periods = [...root.querySelectorAll('[data-weather-period]')];
   const cameraSection = root.querySelector('.weather-cameras');
@@ -69,13 +71,14 @@ export async function weatherForecast(root) {
   const retry = root.querySelector('[data-forecast-retry]');
   const stationControl = root.querySelector('[data-weather-stations]');
   const activeCameras = new Map();
+  let selectedLocation = locationCards[0].dataset.weatherLocation;
   let selectedStation = 'lower';
   let period = 'daily';
   let model;
   let failed = false;
 
   function render() {
-    const available = points.filter(({ locationId }) => locationId === locationSelect.value);
+    const available = points.filter(({ locationId }) => locationId === selectedLocation);
     stationControl.hidden = available.length < 2;
     const point = available.find(({ station }) => station === selectedStation) ?? available[0];
     const hourly = period === 'hourly';
@@ -102,7 +105,13 @@ export async function weatherForecast(root) {
   }
 
   function selectLocation(id) {
-    locationSelect.value = id;
+    selectedLocation = id;
+    const index = locationCards.findIndex((card) => card.dataset.weatherLocation === id);
+    locationCards.forEach((card, position) => card.setAttribute('aria-pressed', String(position === index)));
+    for (const button of stepButtons) {
+      const next = index + Number(button.dataset.weatherStep);
+      button.setAttribute('aria-disabled', String(!locationCards[next]));
+    }
     const selected = cameras.find((camera) => camera.dataset.camera === id);
     cameraSection.hidden = !selected;
     for (const camera of cameras) camera.hidden = camera !== selected;
@@ -113,13 +122,61 @@ export async function weatherForecast(root) {
     render();
   }
 
+  const center = ({ left, width }) => left + width / 2;
+  function showLocation(card, behavior = 'auto') {
+    selectLocation(card.dataset.weatherLocation);
+    if (track.scrollWidth > track.clientWidth) {
+      const offset = center(card.getBoundingClientRect()) - center(track.getBoundingClientRect());
+      track.scrollBy({ left: offset, behavior });
+    }
+  }
+
+  function selectVisibleLocation() {
+    if (track.scrollWidth <= track.clientWidth) return;
+    const midpoint = center(track.getBoundingClientRect());
+    const nearest = locationCards.reduce((closest, card) => {
+      const distance = Math.abs(center(card.getBoundingClientRect()) - midpoint);
+      return distance < closest.distance ? { card, distance } : closest;
+    }, { distance: Infinity }).card;
+    if (nearest.dataset.weatherLocation !== selectedLocation) selectLocation(nearest.dataset.weatherLocation);
+  }
+
+  function updatePreviews() {
+    for (const card of locationCards) {
+      const pointIndex = points.findIndex(({ locationId }) => locationId === card.dataset.weatherLocation);
+      const daily = model?.[pointIndex]?.daily;
+      const preview = card.querySelector('[data-weather-preview]');
+      const min = daily?.temperature_2m_min?.[0];
+      const max = daily?.temperature_2m_max?.[0];
+      const condition = conditions.get(daily?.weather_code?.[0]);
+      preview.textContent = Number.isFinite(min) && Number.isFinite(max)
+        ? `Dnes ${Math.round(min)}° / ${Math.round(max)}°${condition ? ` · ${condition[0]}` : ''}`
+        : 'Predpoveď je nedostupná';
+    }
+  }
+
   function selectLinkedCamera() {
     const linked = cameras.find((camera) => `#${camera.id}` === location.hash);
-    if (linked) selectLocation(linked.dataset.camera);
+    if (linked) showLocation(locationCards.find((card) => card.dataset.weatherLocation === linked.dataset.camera));
     return Boolean(linked);
   }
 
-  locationSelect.addEventListener('change', () => selectLocation(locationSelect.value));
+  for (const card of locationCards) {
+    card.addEventListener('click', () => showLocation(card));
+  }
+  for (const button of stepButtons) {
+    button.addEventListener('click', () => {
+      const index = locationCards.findIndex((card) => card.dataset.weatherLocation === selectedLocation);
+      const next = locationCards[index + Number(button.dataset.weatherStep)];
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (next) showLocation(next, reduceMotion ? 'instant' : 'smooth');
+    });
+  }
+  let scrollTimer;
+  track.addEventListener('scroll', () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(selectVisibleLocation, 140);
+  }, { passive: true });
   for (const button of stations) button.addEventListener('click', () => {
     selectedStation = button.dataset.weatherStation;
     stations.forEach((station) => station.setAttribute('aria-pressed', String(station === button)));
@@ -130,7 +187,7 @@ export async function weatherForecast(root) {
     periods.forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
     render();
   });
-  if (!selectLinkedCamera()) selectLocation(locationSelect.value);
+  if (!selectLinkedCamera()) selectLocation(selectedLocation);
   window.addEventListener('hashchange', selectLinkedCamera);
 
   const query = new URLSearchParams({
@@ -152,6 +209,7 @@ export async function weatherForecast(root) {
         Array.isArray(daily?.time) && Array.isArray(hourly?.time))) throw new Error('Chybné údaje predpovede.');
       model = data;
     } catch { failed = true; }
+    updatePreviews();
     render();
   }
   retry.addEventListener('click', loadForecast);
