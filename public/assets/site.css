@@ -1,6 +1,6 @@
-@import url("./tokens.css?v=20261218-sunshine3");
-@import url("./base.css?v=20261218-sunshine3");
-@import url("./fonts.css?v=20261218-sunshine3");
+@import url("./tokens.css?v=20261218-motion1");
+@import url("./base.css?v=20261218-motion1");
+@import url("./fonts.css?v=20261218-motion1");
 
 :root {
   --container: 1280px;
@@ -548,4 +548,92 @@ html[data-theme="dark"] .home-copy .button:not(.button-secondary) { color: #1443
   .home-visual { min-height: clamp(280px, 72vw, 390px); }
   .home-edge { display: none; }
   .home-visual .countdown { inset: auto auto 12px 12px; width: min(370px, calc(100% - 24px)); }
+}
+
+/* Shared motion for arrivals, feedback and newly opened content. */
+:root {
+  --motion-quick: 150ms;
+  --motion-menu: 190ms;
+  --motion-panel: 260ms;
+  --motion-page: 460ms;
+  --motion-ease: cubic-bezier(.2, .75, .2, 1);
+}
+
+:is(.button, .icon-button, .plain-button, .desktop-nav > a, .nav-more summary, .nav-dropdown :is(a, button), .destination-list a) {
+  transition: background-color var(--motion-quick), color var(--motion-quick),
+    border-color var(--motion-quick), scale var(--motion-quick) var(--motion-ease);
+}
+
+.setting-switch::before { transition-duration: var(--motion-quick); }
+.quick-links a { transition: background-color var(--motion-quick), border-color var(--motion-quick), translate var(--motion-quick) var(--motion-ease); }
+.quick-links a:hover, .button:active { transform: none; }
+.checklist label:has(input:checked) { color: var(--color-accent-hi); }
+
+@keyframes trip-arrive {
+  from { opacity: var(--motion-start-opacity, .76); translate: 0 var(--motion-offset, 8px); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes trip-fade {
+  from { opacity: .76; }
+  to { opacity: 1; }
+}
+@keyframes trip-sun {
+  from { opacity: .3; rotate: -22deg; scale: .86; }
+  to { opacity: .7; rotate: 0deg; scale: 1; }
+}
+@keyframes trip-photo {
+  from { scale: 1.035; }
+  to { scale: 1; }
+}
+@keyframes trip-check {
+  45% { scale: 1.12; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-copy > :is(h1, .home-date, .actions),
+  .home-visual .countdown,
+  .intro-copy, .intro-symbol, .intro-card .photo,
+  .home-overview { animation: trip-arrive var(--motion-page) var(--motion-ease) backwards; }
+
+  .home-copy .home-date, .intro-symbol, .intro-card .photo { animation-delay: 50ms; }
+  .home-copy .actions, .home-visual .countdown, .home-overview { animation-delay: 100ms; }
+  .home-sun { animation: trip-sun 720ms var(--motion-ease) both; }
+  .home-image { animation: trip-photo 720ms var(--motion-ease); }
+
+  [data-nav-menu][open] > .nav-dropdown {
+    --motion-offset: -6px;
+    animation: trip-arrive var(--motion-menu) var(--motion-ease);
+  }
+
+  :is(.forecast-resort, [data-camera], [data-piste-map], [data-list-form], [data-map-controls], [data-account-start], [data-account-current]):not([hidden]) {
+    --motion-offset: 5px;
+    animation: trip-arrive var(--motion-panel) var(--motion-ease);
+  }
+
+  :is(.button, .icon-button):not(:disabled):active { scale: .97; }
+  .checklist input:checked:not(:disabled):focus-visible { animation: none; }
+  .checklist input:checked:not(:disabled):focus:not(:focus-visible) { animation: trip-check var(--motion-quick) var(--motion-ease); }
+  .map-canvas .leaflet-popup-content-wrapper { animation: trip-fade var(--motion-menu) var(--motion-ease); }
+
+  @supports (animation-timeline: view()) {
+    :is(.stay-gallery .photo, .schedule > li, .meal-days .meal-day):not(:focus-within) {
+      --motion-offset: 7px;
+      --motion-start-opacity: .84;
+      animation: trip-arrive auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.quick-links a, .destination-list a):hover { translate: 0 -2px; }
+  .destination-list a { transition-property: background-color, border-color, translate; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflakes { display: none; }
+  :is(.forecast-resort, [data-camera], [data-piste-map], [data-list-form], [data-map-controls], [data-account-start], [data-account-current], [data-nav-menu][open] > .nav-dropdown):not([hidden]) {
+    animation: trip-fade 120ms ease-out !important;
+  }
 }
