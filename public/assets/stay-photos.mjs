@@ -1,15 +1,6 @@
 const dialog = document.querySelector('.stay-photo-dialog');
-const view = dialog.querySelector('.stay-photo-view');
-const image = view.querySelector('img');
-const zoom = dialog.querySelector('[data-photo-zoom]');
+const image = dialog.querySelector('img');
 let previousLink;
-
-function resetZoom() {
-  view.removeAttribute('data-zoomed');
-  image.style.removeProperty('width');
-  zoom.textContent = 'Priblížiť';
-  view.scrollTo(0, 0);
-}
 
 for (const link of document.querySelectorAll('[data-stay-photo]')) {
   link.addEventListener('click', (event) => {
@@ -18,22 +9,9 @@ for (const link of document.querySelectorAll('[data-stay-photo]')) {
     previousLink = link;
     image.alt = link.querySelector('img').alt;
     image.src = link.href;
-    resetZoom();
     dialog.showModal();
   });
 }
-
-zoom.addEventListener('click', () => {
-  if (view.hasAttribute('data-zoomed')) {
-    resetZoom();
-    return;
-  }
-  if (!image.complete || !image.naturalWidth) return;
-  image.style.width = `${Math.round(image.getBoundingClientRect().width * 2)}px`;
-  view.setAttribute('data-zoomed', '');
-  zoom.textContent = 'Oddialiť';
-  view.scrollTo((view.scrollWidth - view.clientWidth) / 2, (view.scrollHeight - view.clientHeight) / 2);
-});
 
 dialog.querySelector('[data-photo-close]').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', (event) => {

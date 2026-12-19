@@ -16,7 +16,7 @@ const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https:/
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
-const stayAssetVersion = '20261219-stay-photo-preview';
+const stayAssetVersion = '20261219-stay-frameless-photos';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -126,7 +126,7 @@ const bedroomBeds = [
 ];
 
 const stay = () => `<div class="container stay-summary">
-  ${intro(trip.stay.name, 'house', destinationLink(destinations[0], `${icon('navigation')} Navigácia`, 'button') + local('#izby', 'Izby', 'button button-secondary'), trip.village)}
+  ${intro(trip.stay.name, 'house', destinationLink(destinations[0], `${icon('navigation')} Navigácia`, 'button'), trip.village)}
   ${section('Kapacita a toalety', `<dl class="stay-facts"><div><dt>Kapacita</dt><dd>10 + 2 <small>lôžok a prísteliek</small></dd></div><div><dt>Toalety</dt><dd>2</dd></div></dl>`, 'kapacita', true)}
   </div>
   ${section('Vybavenie', `<div class="stay-shared">${stayAmenities([
@@ -162,6 +162,7 @@ const stay = () => `<div class="container stay-summary">
       ['towel', 'Uteráky'],
       ['soap', 'Toaletné potreby'],
       ['hairdryer', 'Fén'],
+      ['toilet', 'Záchod'],
     ]) + stayPhoto('bathroom'))}
     ${panel('Druhá kúpeľňa', stayAmenities([
       ['washer', 'Práčka'],
@@ -176,10 +177,9 @@ const stay = () => `<div class="container stay-summary">
   </div>`, 'kuchyna-kupelna', true)}
   <dialog class="stay-photo-dialog" aria-label="Náhľad fotografie">
     <div class="stay-photo-toolbar">
-      <button type="button" class="button button-secondary" data-photo-zoom>Priblížiť</button>
       <button type="button" class="button button-secondary" data-photo-close autofocus>${icon('close')} Zavrieť</button>
     </div>
-    <div class="stay-photo-view" tabindex="0" aria-label="Fotografia"><img alt=""></div>
+    <img alt="">
   </dialog>`;
 
 const program = () => `${intro('Program', 'calendar', '', trip.dates)}
