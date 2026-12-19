@@ -1,3 +1,4 @@
+import { sectionEditor, trashButton } from './list-edit.mjs?v=20261219-section-edit';
 import { savedAdditions } from './shared-content.mjs?v=20261216-packing-lists';
 
 const $ = (selector, root) => root.querySelector(selector);
@@ -73,24 +74,9 @@ function packingItem({ id, title }) {
 }
 
 function removableRows(root, list, options) {
-  const { api, status, message, restore, onChange } = options;
+  const { api, status, message, restore, onChange, onRemoved } = options;
   let hiddenItems = new Set();
-  let openRow;
-  let pointer;
-  let suppressedClick;
   let saving = false;
-
-  function showActions(row) {
-    if (openRow) {
-      $('[data-row-delete]', openRow).hidden = true;
-      $('[data-row-options]', openRow).setAttribute('aria-expanded', 'false');
-    }
-    openRow = row;
-    if (row) {
-      $('[data-row-delete]', row).hidden = false;
-      $('[data-row-options]', row).setAttribute('aria-expanded', 'true');
-    }
-  }
 
   function update() {
     for (const row of root.querySelectorAll('[data-removable]')) row.hidden = hiddenItems.has(row.dataset.removable);
@@ -105,80 +91,34 @@ function removableRows(root, list, options) {
     const content = document.createElement('div');
     content.className = 'packing-row-content';
     content.append(...row.childNodes);
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'packing-row-options';
-    toggle.dataset.rowOptions = '';
-    toggle.textContent = '⋯';
-    toggle.setAttribute('aria-label', `Možnosti položky ${label}`);
-    toggle.setAttribute('aria-expanded', 'false');
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'packing-row-delete';
+    const remove = trashButton(`Odstrániť položku ${label} ${list === 'gear' ? 'pre všetkých' : 'zo zoznamu'}`);
     remove.dataset.rowDelete = '';
-    remove.textContent = 'Odstrániť';
-    remove.setAttribute('aria-label', `Odstrániť položku ${label} z môjho zoznamu`);
-    remove.hidden = true;
-    row.append(content, toggle, remove);
+    remove.hidden = !row.closest('[data-editing]');
+    row.append(content, remove);
   }
 
-  root.addEventListener('pointerdown', (event) => {
-    const row = event.target.closest('[data-removable]');
-    if (row && event.isPrimary && event.button === 0 && !event.target.closest('button')) {
-      suppressedClick = undefined;
-      pointer = { row, id: event.pointerId, x: event.clientX, y: event.clientY };
-    }
-  });
-  root.addEventListener('pointermove', (event) => {
-    if (pointer?.id !== event.pointerId) return;
-    const horizontal = Math.abs(event.clientX - pointer.x);
-    if (horizontal > 12 && horizontal > Math.abs(event.clientY - pointer.y) * 1.4) {
-      pointer.row.setPointerCapture(event.pointerId);
-    }
-  });
-  root.addEventListener('pointercancel', () => { pointer = undefined; });
-  root.addEventListener('pointerup', (event) => {
-    if (pointer?.id !== event.pointerId) return;
-    const { row, x, y } = pointer;
-    pointer = undefined;
-    const horizontal = event.clientX - x;
-    const vertical = event.clientY - y;
-    if (Math.abs(horizontal) < 35 || Math.abs(horizontal) < Math.abs(vertical) * 1.4) return;
-    suppressedClick = row;
-    showActions(horizontal < 0 ? row : undefined);
-  });
-  root.addEventListener('click', (event) => {
-    if (suppressedClick?.contains(event.target) && event.detail > 0) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      suppressedClick = undefined;
-    }
-  }, true);
-
   root.addEventListener('click', async (event) => {
-    const toggle = event.target.closest('[data-row-options]');
     const remove = event.target.closest('[data-row-delete]');
-    const row = event.target.closest('[data-removable]');
-    if (toggle) showActions(openRow === row ? undefined : row);
     if (!remove || saving) return;
+    const row = remove.closest('[data-removable]');
+    const section = row.closest('details');
     saving = remove.disabled = true;
     try {
-      const item = row.dataset.removable;
-      await api('/packing-visibility', { method: 'PUT', body: { list, item, hidden: true } });
-      hiddenItems.add(item);
-      showActions();
+      if (list === 'gear') {
+        await api('/gear', { method: 'DELETE', body: { item: row.dataset.removable } });
+        onRemoved?.(row.dataset.removable);
+        row.remove();
+      } else {
+        await api('/packing-visibility', { method: 'PUT', body: { list, item: row.dataset.removable, hidden: true } });
+        hiddenItems.add(row.dataset.removable);
+      }
       update();
-      row.closest('details')?.querySelector('summary').focus();
-      message(status, 'Položka bola odstránená z tvojho zoznamu.');
+      section?.querySelector('[data-section-edit]')?.focus();
+      message(status, list === 'gear' ? 'Spoločná vec bola odstránená pre všetkých.' : 'Položka bola odstránená z tvojho zoznamu.');
     } catch (error) { message(status, error.message, true); }
     finally { saving = remove.disabled = false; }
   });
-  root.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !openRow) return;
-    const toggle = $('[data-row-options]', openRow);
-    showActions();
-    toggle.focus();
-  });
+
   restore.addEventListener('click', async () => {
     if (saving) return;
     saving = restore.disabled = true;
@@ -192,13 +132,7 @@ function removableRows(root, list, options) {
     } catch (error) { message(status, error.message, true); }
     finally { saving = restore.disabled = false; }
   });
-  return {
-    add,
-    setHidden(items) {
-      if (!saving) hiddenItems = new Set(items);
-      update();
-    },
-  };
+  return { add, setHidden(items) { if (!saving) hiddenItems = new Set(items); update(); } };
 }
 
 export async function packing(root, { api, token, hasBackend, message, onSessionExpired }) {
@@ -219,6 +153,8 @@ export async function packing(root, { api, token, hasBackend, message, onSession
     progress.max = all.length;
     progress.value = count;
     $('[data-progress-label]', summary).textContent = `${completed ? count : '—'} / ${all.length}`;
+    personalItems.hidden = ![...personalItems.children].some((row) => !row.hidden);
+    emptyPersonal.hidden = !personalItems.hidden;
   }
   function initializeInputs() {
     if (completed) {
@@ -247,6 +183,7 @@ export async function packing(root, { api, token, hasBackend, message, onSession
       return;
     }
     for (const [scope, list] of [['personal', personalItems], ...groups]) {
+      sectionEditor(list.closest('details'))(canHide);
       listEntry(list.closest('details'), {
         message,
         async save(draft) {
@@ -333,7 +270,11 @@ export function gear(root, { api, token, hasBackend, message }) {
   const signIn = $('[data-gear-login]', root);
   const list = $('[data-gear-items]', root);
   const rows = new Map([...list.children].map((row) => [row.dataset.gearItem, row]));
-  const removable = removableRows(root, 'gear', { api, status, message, restore: $('[data-restore-rows]', root), onChange() {} });
+  const removable = removableRows(root, 'gear', {
+    api, status, message, restore: $('[data-restore-rows]', root), onChange() {},
+    onRemoved(id) { ++revision; rows.delete(id); },
+  });
+  const enableEditing = sectionEditor($('details', root));
   let revision = 0;
   let updating = false;
 
@@ -362,6 +303,10 @@ export function gear(root, { api, token, hasBackend, message }) {
       const additions = canAdd ? data.customItems : await savedAdditions(api, ['packing-gear']).catch(() => []);
       if (requested !== revision) return;
       append(additions);
+      for (const id of data.removedItems ?? []) {
+        rows.get(id)?.remove();
+        rows.delete(id);
+      }
       const taken = new Map(data.items.map((row) => [row.item, row]));
       for (const [id, row] of rows) {
         const item = taken.get(id);
@@ -375,6 +320,7 @@ export function gear(root, { api, token, hasBackend, message }) {
         if (signedIn && Array.isArray(data.hiddenItems)) removable.add(row, id, $('strong', row).textContent);
       }
       removable.setHidden(data.hiddenItems ?? []);
+      enableEditing(signedIn && Array.isArray(data.hiddenItems));
       signIn.hidden = signedIn;
       showAdd(signedIn && canAdd);
       message(status, success || (signedIn && !canAdd ? 'Pridávanie spoločných vecí čaká na aktualizáciu úložiska.' : ''), error);

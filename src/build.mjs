@@ -18,6 +18,7 @@ const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-compact';
+const packingAssetVersion = '20261219-section-edit';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -298,13 +299,14 @@ const food = () => `${intro('Predbežný jedálniček', foodPhoto)}
   </div>`, '')}`;
 
 const packingTotal = packing.reduce((total, [, items]) => total + items.length, 0);
-const addListButton = (group, label) => `<button type="button" class="button button-secondary list-add" data-list-add aria-label="${label}" aria-controls="${group}-entry" aria-expanded="false" hidden>${icon('plus')} Pridať riadok</button>`;
+const addListButton = (group, label) => `<button type="button" class="button button-secondary list-add" data-list-add aria-label="${label}" title="${label}" aria-controls="${group}-entry" aria-expanded="false" hidden>${icon('plus')}</button>`;
 const addListForm = (group) => `<form id="${group}-entry" class="list-entry" data-list-form hidden>
   <label>Názov položky<input name="title" maxlength="160" required></label>
   <div class="actions"><button type="submit" class="button">Pridať</button><button type="button" class="button button-secondary" data-list-cancel>Zrušiť</button></div>
   <p class="note" role="status" data-list-feedback></p>
 </form>`;
-const packingHeading = (title, symbol) => `<summary class="packing-heading"><span class="tile-icon">${icon(symbol)}</span><span class="packing-heading-title">${title}</span>${icon('more')}</summary>`;
+const sectionEdit = () => '<button type="button" class="section-edit" data-section-edit aria-pressed="false" hidden>Upraviť</button>';
+const packingHeading = (title, symbol, editable = false) => `<summary class="packing-heading"><span class="tile-icon">${icon(symbol)}</span><span class="packing-heading-title">${title}</span>${editable ? sectionEdit() : ''}${icon('more')}</summary>`;
 const restorePacking = () => '<button class="plain-button" type="button" data-restore-rows hidden>Obnoviť skryté položky</button>';
 const shoppingList = () => `<section class="container content-section" id="nakupny-zoznam" data-shopping>
   <h2>Nákupný zoznam</h2>
@@ -317,9 +319,9 @@ const shoppingList = () => `<section class="container content-section" id="nakup
   ${shoppingCategories.map(({ title, icon: symbol, groups }, index) => `<details class="packing-section" data-shopping-category${index === 0 ? ' open' : ''}>
     ${packingHeading(title, symbol)}
     <div class="packing-section-content shopping-meals">${groups.map(([group, dish, items]) => `<section class="shopping-meal" data-shopping-group="${group}">
-      <h3 tabindex="-1">${dish}</h3>
+      <div class="shopping-heading"><h3 tabindex="-1">${dish}</h3>${sectionEdit()}</div>
       <ul class="shopping-rows" data-shopping-rows>${items.map(([id, name, quantity]) => `<li data-shopping-row="base-${id}"><span><strong>${name}</strong><small>${quantity}</small></span></li>`).join('')}</ul>
-      <button class="button button-secondary shopping-add" type="button" data-shopping-add aria-expanded="false" aria-controls="shopping-${group}" hidden>${icon('plus')} Pridať riadok</button>
+      <button class="button button-secondary shopping-add" type="button" data-shopping-add aria-label="Pridať položku" title="Pridať položku" aria-expanded="false" aria-controls="shopping-${group}" hidden>${icon('plus')}</button>
       <form class="list-entry shopping-form" id="shopping-${group}" data-shopping-form hidden>
         <label>Názov položky<input name="title" maxlength="160" required></label>
         <label>Množstvo (voliteľné)<input name="quantity" maxlength="80" placeholder="napr. 2 balenia"></label>
@@ -337,7 +339,7 @@ const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
   </div>
   <div class="container columns packing-columns" data-packing>
     <details class="packing-section packing-personal" data-personal open hidden>
-      ${packingHeading('Osobné položky', 'profile')}
+      ${packingHeading('Osobné položky', 'profile', true)}
       <div class="packing-section-content"><p class="note" data-personal-empty>Zatiaľ bez vlastných položiek.</p>
       <ul class="checklist" data-personal-items hidden></ul>
       ${addListButton('personal', 'Pridať osobnú položku')}${addListForm('personal')}</div>
@@ -345,13 +347,13 @@ const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
     ${packing.map(([title, items], index) => {
       const scope = ['packing-ready', 'packing-equipment', 'packing-clothes', 'packing-meds'][index];
       const symbol = ['checklist', 'mountain', 'clothes', 'medicine'][index];
-      return `<details class="packing-section" open>${packingHeading(title, symbol)}
+      return `<details class="packing-section" open>${packingHeading(title, symbol, true)}
         <div class="packing-section-content"><ul class="checklist" data-packing-group="${scope}">${items.map(([id, label, url]) => `<li><label><input type="checkbox" value="${id}" disabled>${text('span', label)}</label>${url ? external(url, 'Odkaz', 'item-link') : ''}</li>`).join('')}</ul>
         ${addListButton(scope, `Pridať riadok do sekcie ${title}`)}${addListForm(scope)}</div></details>`;
     }).join('')}
   </div>
   <section class="container content-section" id="spolocne-veci" data-gear>
-    <details class="packing-section" open>${packingHeading('Spoločné veci', 'gear')}
+    <details class="packing-section" open>${packingHeading('Spoločné veci', 'gear', true)}
     <div class="packing-section-content">
     <p class="note" data-gear-status role="status">Načítavam zoznam…</p>
     <p data-gear-login hidden>${local('../konto/', 'Prihlásiť sa', 'text-link')}</p>
@@ -518,8 +520,8 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
-  <script type="module" src="${root}assets/site.mjs?v=${['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-navigation' : key === 'stay' ? stayAssetVersion : assetVersion}"></script>
+  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'packing' ? packingAssetVersion : ['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
+  <script type="module" src="${root}assets/site.mjs?v=${key === 'packing' ? packingAssetVersion : ['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-navigation' : key === 'stay' ? stayAssetVersion : assetVersion}"></script>
   ${key === 'stay' ? `<script type="module" src="${root}assets/stay-photos.mjs?v=${stayAssetVersion}"></script>` : ''}
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">

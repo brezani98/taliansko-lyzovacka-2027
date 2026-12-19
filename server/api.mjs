@@ -382,17 +382,36 @@ async function addSharedGear(request, db, account) {
   return { id, title };
 }
 
+async function removedGear(db) {
+  const { results } = await db.prepare("SELECT id FROM shared_content WHERE scope = 'packing-gear-removed'").all();
+  return new Set(results.map(({ id }) => id.slice('base-removed-'.length)));
+}
+
 async function gearPlan(request, db) {
   const account = await identify(request, db, request.method !== 'GET');
+  const removed = await removedGear(db);
   if (request.method === 'GET') {
     const { results } = await db.prepare(`SELECT item, accounts.name, CAST(account_id = ? AS INTEGER) AS mine
       FROM shared_gear JOIN accounts ON accounts.id = shared_gear.account_id`).bind(account?.id ?? '').all();
     const { results: customItems } = await db.prepare(`SELECT id, title FROM shared_content
       WHERE scope = 'packing-gear' AND substr(id, 1, 5) <> 'base-' ORDER BY created_at, id`).all();
-    return { items: results, customItems, hiddenItems: account ? await hiddenItems(db, account.id, 'gear') : [] };
+    return { items: results.filter(({ item }) => !removed.has(item)),
+      customItems: customItems.filter(({ id }) => !removed.has(id)), removedItems: [...removed],
+      hiddenItems: account ? await hiddenItems(db, account.id, 'gear') : [] };
+  }
+  if (request.method === 'DELETE') {
+    const { item } = await body(request);
+    if (typeof item !== 'string' || (!removed.has(item) && !gearItems.has(item) && !await containsAddition(db, item, 'gear'))) {
+      throw new RequestError(400, 'Vyber platnú vec zo zoznamu.');
+    }
+    await db.prepare(`INSERT OR IGNORE INTO shared_content (scope, id, title, updated_by, created_at)
+      VALUES ('packing-gear-removed', ?, 'Odstránené', ?, ?)`).bind('base-removed-' + item, account.id, now()).run();
+    await db.prepare('DELETE FROM shared_gear WHERE item = ?').bind(item).run();
+    await db.prepare("DELETE FROM shared_content WHERE scope = 'packing-gear' AND id = ?").bind(item).run();
+    return { removed: true };
   }
   const { item, take } = await body(request);
-  if (typeof take !== 'boolean' || (!gearItems.has(item) && !await containsAddition(db, item, 'gear'))) throw new RequestError(400, 'Vyber platnú vec zo zoznamu.');
+  if (typeof take !== 'boolean' || removed.has(item) || (!gearItems.has(item) && !await containsAddition(db, item, 'gear'))) throw new RequestError(400, 'Vyber platnú vec zo zoznamu.');
   if (!take) {
     await db.prepare('DELETE FROM shared_gear WHERE item = ? AND account_id = ?').bind(item, account.id).run();
     return { taken: false };
@@ -480,7 +499,7 @@ async function handle(request, env) {
     if (pathname === '/api/locations' && ['GET', 'POST', 'PUT', 'DELETE'].includes(request.method)) return send(request, await mapLocation(request, env));
     if (pathname === '/api/meals' && ['GET', 'PUT'].includes(request.method)) return send(request, await mealPlan(request, db));
     if (route === 'POST /api/gear') return send(request, await addSharedGear(request, db, await identify(request, db)), 201);
-    if (pathname === '/api/gear' && ['GET', 'PUT'].includes(request.method)) return send(request, await gearPlan(request, db));
+    if (pathname === '/api/gear' && ['GET', 'PUT', 'DELETE'].includes(request.method)) return send(request, await gearPlan(request, db));
     if (route === 'GET /api/content') return send(request, await sharedContent(request, db));
     if (pathname === '/api/content') throw new RequestError(405, 'Obsah plánu sa upravuje v zdrojovom kóde.');
     if (pathname === '/api/discussions' && ['GET', 'POST'].includes(request.method)) return send(request, await discussions(request, db));

@@ -1,6 +1,8 @@
+import { sectionEditor, trashButton } from './list-edit.mjs?v=20261219-section-edit';
+
 const make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
 
-function shoppingRow(item, canEdit) {
+function shoppingRow(item, canEdit, editing) {
   const row = document.createElement('li');
   row.dataset.shoppingRow = item.id;
   const label = document.createElement('span');
@@ -8,9 +10,8 @@ function shoppingRow(item, canEdit) {
   if (item.quantity) label.append(make('small', item.quantity));
   row.append(label);
   if (canEdit) {
-    const remove = make('button', 'Odobrať');
-    remove.type = 'button';
-    remove.className = 'plain-button shopping-remove';
+    const remove = trashButton(`Odobrať ${item.title} zo spoločného nákupu`);
+    remove.hidden = !editing;
     remove.dataset.shoppingRemove = item.id;
     remove.setAttribute('aria-label', `Odobrať ${item.title} zo spoločného nákupu`);
     row.append(remove);
@@ -23,6 +24,7 @@ export function shopping(root, { api, token, message }) {
   const signIn = root.querySelector('[data-shopping-sign-in]');
   const undo = root.querySelector('[data-shopping-undo]');
   const groups = new Map([...root.querySelectorAll('[data-shopping-group]')].map((group) => [group.dataset.shoppingGroup, group]));
+  const editors = new Map([...groups].map(([id, group]) => [id, sectionEditor(group)]));
   let canEdit = false;
   let lastRemoved;
   let busy = false;
@@ -34,7 +36,8 @@ export function shopping(root, { api, token, message }) {
     for (const [id, group] of groups) {
       const entries = byGroup.get(id) ?? [];
       const rows = group.querySelector('[data-shopping-rows]');
-      rows.replaceChildren(...entries.map((item) => shoppingRow(item, canEdit)));
+      editors.get(id)(canEdit);
+      rows.replaceChildren(...entries.map((item) => shoppingRow(item, canEdit, group.hasAttribute('data-editing'))));
       if (!entries.length) rows.append(make('li', 'Zatiaľ bez položiek.'));
       group.querySelector('[data-shopping-add]').hidden = !canEdit;
     }
