@@ -146,10 +146,15 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
 
   const expense = { id: crypto.randomUUID(), label: 'Nákup', cents: 1000, payer: 'Miro', state: 'paid', participants: ['Miro', 'Zuzka'] };
   await endpoint('/expenses', { method: 'POST', token: first.token, data: expense, status: 201 });
+  const receipt = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0z8AAAAASUVORK5CYII=';
+  await endpoint('/expenses/' + expense.id, { method: 'PUT', token: first.token, data: { ...expense, receipt, revision: 0 } });
+  assert.equal((await endpoint('/expense-receipts/' + expense.id, { token: second.token })).receipt, receipt);
+  await endpoint('/expense-receipts/' + expense.id, { status: 401 });
+  await endpoint('/expenses/' + expense.id, { method: 'PUT', token: first.token, data: { ...expense, receipt: 'data:image/png;base64,AAAA', revision: 1 }, status: 400 });
   const expensePath = `/expenses/${expense.id}`;
   assert.equal((await endpoint('/expenses', { token: second.token })).expenses[0].editable, 1);
   await endpoint('/expenses', { status: 401 });
-  await endpoint(expensePath, { method: 'PUT', token: second.token, data: { ...expense, cents: 1500, revision: 0 } });
+  await endpoint(expensePath, { method: 'PUT', token: second.token, data: { ...expense, cents: 1500, revision: 1 } });
   await endpoint(expensePath, { method: 'PUT', token: first.token, data: { ...expense, revision: 0 }, status: 409 });
   assert.equal((await endpoint('/expenses', { token: first.token })).expenses[0].cents, 1500);
   const repayment = { id: crypto.randomUUID(), label: 'Prevod', kind: 'transfer', cents: 750, state: 'paid', payer: 'Zuzka', participants: ['Miro'] };

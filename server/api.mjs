@@ -32,7 +32,7 @@ function send(request, data, status = 200) {
   return Response.json(data, { status, headers });
 }
 
-async function body(request) {
+async function body(request, maxBytes = 4096) {
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) {
     throw new RequestError(415, 'Očakávam údaje vo formáte JSON.');
   }
@@ -45,7 +45,7 @@ async function body(request) {
     const { done, value } = await reader.read();
     if (done) break;
     length += value.byteLength;
-    if (length > 4096) {
+    if (length > maxBytes) {
       await reader.cancel();
       throw new RequestError(413, 'Odoslané údaje sú príliš dlhé.');
     }
@@ -152,7 +152,22 @@ function expenseParticipants(value) {
 }
 
 async function saveExpense(request, db, account, id) {
-  const data = await body(request);
+  const data = await body(request, 1400000);
+  const receipt = data.receipt;
+  if (receipt !== undefined && receipt !== null) {
+    if (typeof receipt !== 'string' || receipt.length > 1350000 ||
+      !/^data:(?:image\/(?:jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.test(receipt)) {
+      throw new RequestError(400, 'Účtenka musí byť obrázok alebo PDF do 1 MB.');
+    }
+    const [header, encoded] = receipt.split(',');
+    let bytes;
+    try { bytes = atob(encoded); } catch { throw new RequestError(400, 'Neplatná účtenka.'); }
+    const valid = header.includes('image/jpeg') ? bytes.startsWith('\xFF\xD8\xFF')
+      : header.includes('image/png') ? bytes.startsWith('\x89PNG\r\n\x1A\n')
+      : header.includes('image/webp') ? bytes.startsWith('RIFF') && bytes.slice(8, 12) === 'WEBP'
+      : bytes.startsWith('%PDF-');
+    if (!valid || bytes.length > 1000000) throw new RequestError(400, 'Účtenka musí byť obrázok alebo PDF do 1 MB.');
+  }
   const label = requiredText(data.label, 1, 80, 'Zadaj názov položky do 80 znakov.');
   const payer = requiredText(data.payer, 1, 40, 'Zadaj, kto platí, do 40 znakov.');
   const { cents, state, kind = 'expense' } = data;
@@ -169,21 +184,22 @@ async function saveExpense(request, db, account, id) {
 
   if (id) {
     if (!Number.isInteger(data.revision) || data.revision < 0) throw new RequestError(400, 'Obnov rozpočet a otvor položku znova.');
-    const result = await db.prepare(`UPDATE expenses SET label = ?, cents = ?, payer = ?, state = ?, participants = ?, kind = ?, revision = revision + 1
-      WHERE id = ? AND revision = ?`).bind(label, cents, payer, state, participants, kind, id, data.revision).run();
+    const result = await db.prepare(`UPDATE expenses SET label = ?, cents = ?, payer = ?, state = ?, participants = ?, kind = ?,
+      receipt = CASE WHEN ? = 1 THEN ? ELSE receipt END, revision = revision + 1
+      WHERE id = ? AND revision = ?`).bind(label, cents, payer, state, participants, kind, Number(receipt !== undefined), receipt ?? null, id, data.revision).run();
     if (!result.meta.changes) throw new RequestError(409, 'Položku medzitým niekto zmenil. Obnov rozpočet a skontroluj aktuálnu verziu.');
     return { id, revision: data.revision + 1 };
   }
 
   if (!idPattern.test(data.id ?? '')) throw new RequestError(400, 'Položka má neplatný identifikátor.');
-  const inserted = await db.prepare(`INSERT INTO expenses (id, account_id, label, cents, payer, state, participants, kind)
-    SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM expenses) < 1000
+  const inserted = await db.prepare(`INSERT INTO expenses (id, account_id, label, cents, payer, state, participants, kind, receipt)
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM expenses) < 1000
     AND (SELECT COUNT(*) FROM expenses WHERE account_id = ?) < 100
-    ON CONFLICT (id) DO NOTHING`).bind(data.id, account.id, label, cents, payer, state, participants, kind, account.id).run();
+    ON CONFLICT (id) DO NOTHING`).bind(data.id, account.id, label, cents, payer, state, participants, kind, receipt ?? null, account.id).run();
   if (!inserted.meta.changes) {
-    const existing = await db.prepare('SELECT account_id, label, cents, payer, state, participants, kind FROM expenses WHERE id = ?').bind(data.id).first();
+    const existing = await db.prepare('SELECT account_id, label, cents, payer, state, participants, kind, receipt FROM expenses WHERE id = ?').bind(data.id).first();
     if (existing?.account_id !== account.id || existing.label !== label || existing.cents !== cents ||
-      existing.payer !== payer || existing.state !== state || existing.participants !== participants || existing.kind !== kind) {
+      existing.payer !== payer || existing.state !== state || existing.participants !== participants || existing.kind !== kind || existing.receipt !== (receipt ?? null)) {
       throw new RequestError(409, 'Položku sa nepodarilo pridať. Obnov zoznam a skontroluj uložené výdavky.');
     }
   }
@@ -496,9 +512,17 @@ async function handle(request, env) {
     }
     if (route === 'GET /api/expenses') {
       const account = await identify(request, db);
-      const { results } = await db.prepare(`SELECT id, label, cents, payer, state, participants, kind, revision, 1 AS editable
+      const { results } = await db.prepare(`SELECT id, label, cents, payer, state, participants, kind, revision, receipt IS NOT NULL AS hasReceipt, 1 AS editable
         FROM expenses ORDER BY created_at DESC, id DESC`).all();
-      return send(request, { viewer: account.name, expenses: results.map((expense) => ({ ...expense, participants: JSON.parse(expense.participants) })) });
+      const { results: accounts } = await db.prepare('SELECT name FROM accounts ORDER BY name').all();
+      return send(request, { viewer: account.name, users: accounts.map(({ name }) => name), expenses: results.map((expense) => ({ ...expense, participants: JSON.parse(expense.participants) })) });
+    }
+    const receiptId = pathname.match(/^\/api\/expense-receipts\/([^/]+)$/)?.[1];
+    if (request.method === 'GET' && idPattern.test(receiptId ?? '')) {
+      await identify(request, db);
+      const row = await db.prepare('SELECT receipt FROM expenses WHERE id = ?').bind(receiptId).first();
+      if (!row?.receipt) throw new RequestError(404, 'Účtenka sa nenašla.');
+      return send(request, { receipt: row.receipt });
     }
     if (route === 'POST /api/expenses') return send(request, await saveExpense(request, db, await identify(request, db)), 201);
     const expenseId = pathname.match(/^\/api\/expenses\/([^/]+)$/)?.[1];

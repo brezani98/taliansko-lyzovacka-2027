@@ -253,7 +253,7 @@ if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('body:is([data-page="stay"], [data-page="program"]) [data-destination]')) {
   import(`./map.mjs${new URL(import.meta.url).search}`).then(({ destinationLinks }) => destinationLinks());
 }
-if ($('[data-expense-page]')) import(`./expenses.mjs?v=${assetVersion}`).then(({ expensePage }) => {
+if ($('[data-expense-page]')) import(`./expenses.mjs${new URL(import.meta.url).search}`).then(({ expensePage }) => {
   expensePage($('[data-expense-page]'), { api, token, message });
 });
 if ($('[data-forecast]')) import(`./weather.mjs?v=${assetVersion}`).then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));

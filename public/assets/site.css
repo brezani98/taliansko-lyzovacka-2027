@@ -810,6 +810,17 @@ body[data-page="program"] .schedule-link { margin-top: auto; padding-top: 6px; m
 .expense-actions, .expense-name-options { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .expense-name-options { margin-top: 6px; }
 .expense-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.expense-description { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.expense-description > label:first-child { flex: 1 1 220px; }
+.expense-receipt { position: relative; cursor: pointer; }
+.expense-receipt input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.expense-receipt:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.expense-name-options .button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.expense-editor select { width: 100%; }
+.expense-receipt-dialog { max-width: 94vw; max-height: 92dvh; border: 0; border-radius: var(--radius-inner); background: var(--color-well); }
+.expense-receipt-dialog[open] { display: grid; gap: 8px; justify-items: end; }
+.expense-receipt-dialog img { max-width: 100%; max-height: 78dvh; object-fit: contain; }
+.expense-receipt-dialog::backdrop { background: rgb(10 22 21 / 75%); }
 .expense-editor form { max-width: 720px; }
 .expense-editor .expense-planned { display: flex; align-items: center; gap: 8px; }
 .expense-list { list-style: none; margin: 0; padding: 0; width: 100%; }

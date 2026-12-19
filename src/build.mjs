@@ -17,6 +17,7 @@ if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
 const stayAssetVersion = '20261219-stay-thumbnails';
+const expenseAssetVersion = '20261219-expense-receipts';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -451,24 +452,28 @@ const expenses = () => `${intro('Vyúčtovanie', 'receipt')}
       <div><h2>Spoločné výdavky</h2><p class="note">Každý výdavok sa delí rovným dielom medzi vybraných ľudí.</p></div>
       <div class="expense-overview-total"><span>Zaplatené výdavky</span><strong data-expense-total>0 €</strong></div>
       <div class="expense-actions"><button type="button" class="button" data-new-expense>${icon('plus')} Pridať výdavok</button>
-      <button type="button" class="button button-secondary" data-new-transfer>Zaznamenať prevod</button>
       <button type="button" class="plain-button" data-refresh-expenses>Obnoviť</button></div>
     </section>
     <section class="panel expense-editor" data-expense-editor hidden>
       <h2 data-expense-editor-title>Pridať výdavok</h2>
       <form data-expense-form>
-        <label data-expense-label>Čo si platil<input name="label" maxlength="80" placeholder="Napríklad nákup v Lidli"></label>
+        <div class="expense-description">
+          <label data-expense-label>Čo si platil<input name="label" maxlength="80" placeholder="Napríklad nákup v Lidli" required></label>
+          <label class="expense-receipt button button-secondary">${icon('receipt')} Pridať účtenku
+            <input type="file" name="receipt" accept="image/jpeg,image/png,image/webp,application/pdf">
+          </label>
+        </div>
+        <p class="note" data-receipt-name></p>
+        <button type="button" class="plain-button" data-remove-receipt hidden>Odstrániť účtenku</button>
         <div class="expense-fields">
           <label>Suma v €<input name="amount" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal" required></label>
-          <label><span data-expense-payer-label>Kto zaplatil</span><input name="payer" maxlength="40" list="expense-names" required></label>
-          <datalist id="expense-names"></datalist>
+          <label>Kto zaplatil<select name="payer" required></select></label>
         </div>
         <div data-expense-split>
-          <label>Kto sa skladá<textarea name="participants" rows="2" placeholder="Napríklad Miro, Zuzka, Samo"></textarea></label>
-          <p class="note">Mená oddeľ čiarkami. Pridaj aj platcu, ak sa má na výdavok skladať.</p>
+          <p>Kto sa skladá</p>
+          <input type="hidden" name="participants">
           <div class="expense-name-options" data-expense-name-options></div>
         </div>
-        <label data-expense-recipient hidden>Komu poslal<input name="recipient" maxlength="40" list="expense-names"></label>
         <label class="expense-planned" data-expense-planned hidden><input type="checkbox" name="paid"> Výdavok je zaplatený</label>
         <p role="status" class="note" data-expense-form-status></p>
         <div class="expense-actions"><button type="submit" class="button">Uložiť</button><button type="button" class="button button-secondary" data-expense-cancel>Zrušiť</button></div>
@@ -508,8 +513,8 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
-  <script type="module" src="${root}assets/site.mjs?v=${key === 'program' ? '20261219-program-navigation' : key === 'stay' ? stayAssetVersion : assetVersion}"></script>
+  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'expenses' ? expenseAssetVersion : key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
+  <script type="module" src="${root}assets/site.mjs?v=${key === 'expenses' ? expenseAssetVersion : key === 'program' ? '20261219-program-navigation' : key === 'stay' ? stayAssetVersion : assetVersion}"></script>
   ${key === 'stay' ? `<script type="module" src="${root}assets/stay-photos.mjs?v=${stayAssetVersion}"></script>` : ''}
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">
