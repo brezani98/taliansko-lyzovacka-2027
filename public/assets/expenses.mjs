@@ -3,6 +3,26 @@ import { calculateSettlement, nameKey } from './split.mjs?v=20261219-settlement'
 const euros = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
 const price = (cents) => euros.format(cents / 100);
 const make = (tag, text, css = '') => Object.assign(document.createElement(tag), { textContent: text, className: css });
+const symbols = {
+  pencil: '<path d="m4 20 4-1 12-12-3-3L5 16l-1 4Zm11-14 3 3"/>',
+  payer: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18m-14 5h4"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
+  receipt: '<path d="M5 3l2 2 3-2 2 2 3-2 2 2 2-2v18l-3-2-3 2-3-2-3 2-2-2zM9 10h6m-6 4h6"/>',
+};
+function symbol(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [key, value] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'icon' })) svg.setAttribute(key, value);
+  svg.innerHTML = symbols[name];
+  return svg;
+}
+function detailBadge(type, title, value) {
+  const badge = make('div', '', 'expense-detail expense-detail-' + type);
+  const copy = make('div', '', 'expense-detail-copy');
+  copy.append(make('span', title, 'expense-detail-label'), make('strong', value));
+  badge.append(symbol(type), copy);
+  return badge;
+}
 const action = (label, css, callback) => {
   const button = make('button', label, css);
   button.type = 'button';
@@ -141,18 +161,33 @@ export function expensePage(root, { api, token, message }) {
     }));
     find('[data-expense-empty]').hidden = !!expenses.length;
     find('[data-expense-rows]').replaceChildren(...expenses.map((entry) => {
-      const row = make('li', '', 'expense-row');
-      const item = make('div', '');
+      const row = make('li', '', 'expense-item');
       const transfer = entry.kind === 'transfer';
-      const details = transfer ? `${entry.payer} → ${entry.participants[0]}`
-        : `${entry.state === 'paid' ? 'Zaplatil' : 'Plánovaný platca'}: ${entry.payer} · Skladá sa: ${entry.participants.join(', ')}`;
-      item.append(make('strong', transfer ? 'Prevod' : entry.label), make('p', details, 'note'));
-      row.append(item, make('strong', price(entry.cents), 'expense-amount'));
-      if (entry.hasReceipt) row.append(action('Účtenka', 'plain-button', () => showReceipt(entry.id)));
-      if (!transfer) row.append(Object.assign(document.createElement('a'), {
-        textContent: 'Upraviť', className: 'plain-button',
-        href: './pridat/?edit=' + encodeURIComponent(entry.id),
-      }));
+      const heading = make('div', '', 'expense-item-heading');
+      heading.append(make('strong', transfer ? 'Prevod' : entry.label, 'expense-item-title'),
+        make('strong', price(entry.cents), 'expense-amount'));
+      const details = make('div', '', 'expense-details');
+      details.append(detailBadge('payer', transfer ? 'Od' : entry.state === 'paid' ? 'Zaplatil' : 'Plánovaný platca', entry.payer),
+        detailBadge('people', transfer ? 'Komu' : 'Skladá sa', entry.participants.join(', ')));
+      row.append(heading, details);
+      if (entry.hasReceipt || !transfer) {
+        const actions = make('div', '', 'expense-item-actions');
+        if (entry.hasReceipt) {
+          const receiptButton = action('Účtenka', 'expense-icon-button', () => showReceipt(entry.id));
+          receiptButton.prepend(symbol('receipt'));
+          actions.append(receiptButton);
+        }
+        if (!transfer) {
+          const edit = Object.assign(document.createElement('a'), {
+            className: 'expense-icon-button', href: './pridat/?edit=' + encodeURIComponent(entry.id),
+            title: 'Upraviť výdavok',
+          });
+          edit.setAttribute('aria-label', 'Upraviť výdavok: ' + entry.label);
+          edit.append(symbol('pencil'));
+          actions.append(edit);
+        }
+        row.append(actions);
+      }
       return row;
     }));
   }

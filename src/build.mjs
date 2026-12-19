@@ -17,7 +17,7 @@ if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
 const stayAssetVersion = '20261219-stay-thumbnails';
-const expenseAssetVersion = '20261219-expense-pages';
+const expenseAssetVersion = '20261219-expense-colors';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
