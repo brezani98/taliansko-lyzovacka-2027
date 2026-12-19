@@ -59,11 +59,10 @@ export function expensePage(root, { api, token, message }) {
   const settlement = find('[data-expense-settlement]');
   const history = find('[data-expense-history]');
   const form = find('[data-expense-form]');
-  const { label, amount, payer, participants, receipt, paid } = form.elements;
+  const { label, amount, payer, participants, receipt, paid } = form?.elements ?? {};
   const formStatus = find('[data-expense-form-status]');
-  const save = form.querySelector('button[type="submit"]');
+  const save = form?.querySelector('button[type="submit"]');
   const cancel = find('[data-expense-cancel]');
-  const create = find('[data-new-expense]');
   const choices = find('[data-expense-name-options]');
   const removeReceipt = find('[data-remove-receipt]');
   const receiptName = find('[data-receipt-name]');
@@ -140,7 +139,7 @@ export function expensePage(root, { api, token, message }) {
       row.append(make('strong', price(transfer.cents)), make('span', `${transfer.from} → ${transfer.to}`));
       return row;
     }));
-    history.hidden = !expenses.length;
+    find('[data-expense-empty]').hidden = !!expenses.length;
     find('[data-expense-rows]').replaceChildren(...expenses.map((entry) => {
       const row = make('li', '', 'expense-row');
       const item = make('div', '');
@@ -150,7 +149,10 @@ export function expensePage(root, { api, token, message }) {
       item.append(make('strong', transfer ? 'Prevod' : entry.label), make('p', details, 'note'));
       row.append(item, make('strong', price(entry.cents), 'expense-amount'));
       if (entry.hasReceipt) row.append(action('Účtenka', 'plain-button', () => showReceipt(entry.id)));
-      if (!transfer) row.append(action('Upraviť', 'plain-button', () => openEditor(entry)));
+      if (!transfer) row.append(Object.assign(document.createElement('a'), {
+        textContent: 'Upraviť', className: 'plain-button',
+        href: './pridat/?edit=' + encodeURIComponent(entry.id),
+      }));
       return row;
     }));
   }
@@ -166,20 +168,31 @@ export function expensePage(root, { api, token, message }) {
         if (name && !names.has(nameKey(name))) names.set(nameKey(name), name);
       }
       users = [...names.values()].sort((a, b) => a.localeCompare(b, 'sk'));
-      render(data.expenses);
+      if (overview) render(data.expenses);
+      if (editor && !editing) {
+        const id = new URLSearchParams(location.search).get('edit');
+        const entry = id ? data.expenses.find((item) => item.id === id && item.kind !== 'transfer') : undefined;
+        if (id && !entry) {
+          message(status, 'Výdavok sa nenašiel.', true);
+          signIn.hidden = true;
+          return;
+        }
+        openEditor(entry);
+      }
       signIn.hidden = true;
-      overview.hidden = false;
-      message(status, success || (data.expenses.length ? '' : 'Pridaj prvý spoločný výdavok.'));
+      if (overview) overview.hidden = false;
+      message(status, success || (overview && new URLSearchParams(location.search).has('saved') ? 'Výdavok je uložený.' : ''));
     } catch (error) {
       if (current !== generation) return;
       if (error.status === 401) {
-        overview.hidden = editor.hidden = settlement.hidden = history.hidden = true;
+        for (const section of [overview, editor, settlement, history]) if (section) section.hidden = true;
         signIn.hidden = false;
       }
       message(status, error.message, true);
     }
   }
 
+  if (form) {
   receipt.addEventListener('change', () => {
     const file = receipt.files[0];
     receiptName.textContent = file?.name ?? (editing?.hasReceipt && !removeExistingReceipt ? 'Účtenka je priložená.' : '');
@@ -191,9 +204,6 @@ export function expensePage(root, { api, token, message }) {
     receiptName.textContent = '';
     removeReceipt.hidden = true;
   });
-  create.addEventListener('click', () => openEditor());
-  find('[data-refresh-expenses]').addEventListener('click', () => { if (!busy) refresh(); });
-  cancel.addEventListener('click', () => { editor.hidden = true; create.focus(); });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (busy) return;
@@ -202,7 +212,8 @@ export function expensePage(root, { api, token, message }) {
       return;
     }
     const file = receipt.files[0];
-    busy = save.disabled = cancel.disabled = true;
+    busy = save.disabled = true;
+    cancel.setAttribute('aria-disabled', 'true');
     ++generation;
     try {
       const data = {
@@ -218,12 +229,12 @@ export function expensePage(root, { api, token, message }) {
       if (draft?.fingerprint !== fingerprint) draft = { id: crypto.randomUUID(), fingerprint };
       if (editing) await api('/expenses/' + editing.id, { method: 'PUT', body: { ...data, revision: editing.revision } });
       else await api('/expenses', { method: 'POST', body: { ...data, id: draft.id } });
-      editor.hidden = true;
-      create.focus();
-      await refresh('Výdavok je uložený.');
+      location.assign('../?saved=1');
     } catch (error) { message(formStatus, error.message, true); }
-    finally { busy = save.disabled = cancel.disabled = false; }
+    finally { busy = save.disabled = false; cancel.removeAttribute('aria-disabled'); }
   });
+  cancel.addEventListener('click', (event) => { if (busy) event.preventDefault(); });
+  }
   if (token) refresh();
   window.addEventListener('focus', () => { if (token && !busy) refresh(); });
 }
