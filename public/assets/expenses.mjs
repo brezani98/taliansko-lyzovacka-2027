@@ -165,16 +165,18 @@ export function expensePage(root, { api, token, message }) {
       const transfer = entry.kind === 'transfer';
       const heading = make('div', '', 'expense-item-heading');
       heading.append(make('strong', transfer ? 'Prevod' : entry.label, 'expense-item-title'),
-        make('strong', price(entry.cents), 'expense-amount'));
-      const details = make('div', '', 'expense-details');
-      details.append(detailBadge('payer', transfer ? 'Od' : entry.state === 'paid' ? 'Zaplatil' : 'Plánovaný platca', entry.payer),
-        detailBadge('people', transfer ? 'Komu' : 'Skladá sa', entry.participants.join(', ')));
-      row.append(heading, details);
+        detailBadge('payer', transfer ? 'Od' : entry.state === 'paid' ? 'Zaplatil' : 'Plánovaný platca', entry.payer));
+      const people = detailBadge('people', transfer ? 'Komu' : 'Skladá sa', entry.participants.join(', '));
+      const side = make('div', '', 'expense-item-side');
+      side.append(make('strong', price(entry.cents), 'expense-amount'));
+      row.append(heading, side, people);
       if (entry.hasReceipt || !transfer) {
         const actions = make('div', '', 'expense-item-actions');
         if (entry.hasReceipt) {
-          const receiptButton = action('Účtenka', 'expense-icon-button', () => showReceipt(entry.id));
-          receiptButton.prepend(symbol('receipt'));
+          const receiptButton = action('', 'expense-icon-button', () => showReceipt(entry.id));
+          receiptButton.setAttribute('aria-label', 'Zobraziť účtenku');
+          receiptButton.title = 'Zobraziť účtenku';
+          receiptButton.append(symbol('receipt'));
           actions.append(receiptButton);
         }
         if (!transfer) {
@@ -186,7 +188,7 @@ export function expensePage(root, { api, token, message }) {
           edit.append(symbol('pencil'));
           actions.append(edit);
         }
-        row.append(actions);
+        side.append(actions);
       }
       return row;
     }));
