@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-settlement';
+const assetVersion = '20261219-stay-photos';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -40,8 +40,11 @@ const hrefFor = (from, to) => `${from === 'home' ? './' : '../'}${pages[to][0] ?
 const action = (from, to, label, secondary = false) => local(hrefFor(from, to), label, `button${secondary ? ' button-secondary' : ''}`);
 const guidePhoto = (file, alt) => ({ file: `${file}.webp`, width: 900, height: 600, alt });
 const foodPhoto = guidePhoto('strava', 'Cestoviny, pečivo a syr na stole');
-function photograph(root, { file, alt, width, height }, priority = false) {
-  return `<figure class="photo"><img src="${root}assets/${escape(file)}" width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></figure>`;
+function photograph(root, { file, alt, width, height, caption }, priority = false) {
+  const src = `${root}assets/${escape(file)}`;
+  const image = `<img src="${src}" width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+  const content = caption ? `<a href="${src}" aria-label="${escape(`Otvoriť fotografiu – ${caption}`)}">${image}</a><figcaption>${escape(caption)}</figcaption>` : image;
+  return `<figure class="photo">${content}</figure>`;
 }
 const intro = (title, visual, actions = '', subtitle = '') => `<header class="page-intro container"><div class="intro-card${typeof visual === 'object' ? ' with-photo' : ''}"><div class="intro-copy"><h1>${title}</h1>${subtitle ? `<p class="lead">${subtitle}</p>` : ''}${actions ? `<div class="actions">${actions}</div>` : ''}</div>${typeof visual === 'object' ? photograph('../', visual, true) : `<span class="intro-symbol">${icon(visual)}</span>`}</div></header>`;
 const section = (title, body, id = '', hideTitle = false) => `<section class="container content-section"${id ? ` id="${id}"` : ''}><h2${hideTitle ? ' class="visually-hidden"' : ''}>${title}</h2>${body}</section>`;

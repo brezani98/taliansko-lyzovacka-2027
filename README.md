@@ -8,7 +8,7 @@ Stačí Node.js 24. Príkaz `node src/build.mjs` vytvorí statické stránky v `
 
 Termín, čas odchodu, ubytovanie, program a zoznam na balenie sa upravujú v `src/trip.mjs`. Kým nemáme potvrdený čas, počítadlo končí na začiatku 5. februára v časovom pásme Bratislavy. Po potvrdení odchodu zmeň `departure` na dátum a čas s časovým posunom a nastav `departureConfirmed` na `true`.
 
-Jedálniček číta denný plán z `mealSchedule`. Každý dátum obsahuje raňajky a skorú večeru. Prázdny text sa zobrazí ako „Upresníme“. Fotografie apartmánu vlož do `public/assets/` a do `trip.stay.photos` pridaj pri každej položke `file`, `alt`, `width` a `height`.
+Jedálniček číta denný plán z `mealSchedule`. Každý dátum obsahuje raňajky a skorú večeru. Prázdny text sa zobrazí ako „Upresníme“. Fotografie apartmánu vlož do `public/assets/` a do `trip.stay.photos` pridaj pri každej položke `file`, `caption`, `alt`, `width` a `height`.
 
 Navigácia v časti **Mapa** používa súradnice apartmánu a dolných nástupov v Sella Nevea a Camporosse. Android dostáva odkaz `geo:`, iOS odkaz na systémovú navigáciu a ostatné zariadenia webový odkaz na trasu.
 
