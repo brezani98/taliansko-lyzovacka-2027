@@ -482,7 +482,7 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${assetVersion}">
+  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'stay' ? '20261219-stay-header' : assetVersion}">
   <script type="module" src="${root}assets/site.mjs?v=${assetVersion}"></script>
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">
