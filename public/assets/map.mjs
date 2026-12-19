@@ -35,7 +35,10 @@ export function mapPage() {
   for (const button of buttons) button.addEventListener('click', () => showPiste(button.dataset.pisteSelect));
   if (!showLinkedPiste()) showPiste(maps[0].dataset.pisteMap);
   window.addEventListener('hashchange', showLinkedPiste);
+  destinationLinks();
+}
 
+export function destinationLinks() {
   const { userAgent, platform, maxTouchPoints } = navigator;
   const android = /Android/i.test(userAgent);
   const appleMobile = /iPhone|iPad|iPod/i.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1);

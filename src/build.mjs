@@ -16,6 +16,7 @@ const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https:/
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
+const stayAssetVersion = '20261219-stay-navigation';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -123,8 +124,8 @@ const bedroomBeds = [
   ['bed', 'Samostatná posteľ (200 × 80 cm)', 2],
 ];
 
-const stay = () => `${intro(trip.stay.name, 'house', local('../mapa/#navigacia', `${icon('navigation')} Navigácia`, 'button') + local('#izby', 'Izby', 'button button-secondary'), trip.village)}
-  ${section('Kapacita', `<dl class="stay-facts"><div><dt>Kapacita</dt><dd>10 + 2</dd><small>lôžok a prísteliek</small></div><div><dt>Terasa</dt><dd>27 m²</dd></div><div><dt>Toalety</dt><dd>2</dd></div></dl>`, 'kapacita', true)}
+const stay = () => `${intro(trip.stay.name, 'house', destinationLink(destinations[0], `${icon('navigation')} Navigácia`, 'button') + local('#izby', 'Izby', 'button button-secondary'), trip.village)}
+  ${section('Kapacita a toalety', `<dl class="stay-facts"><div><dt>Kapacita</dt><dd>10 + 2 <small>lôžok a prísteliek</small></dd></div><div><dt>Toalety</dt><dd>2</dd></div></dl>`, 'kapacita', true)}
   ${section('Vybavenie', `<div class="stay-shared">${stayAmenities([
     ['wifi', 'Wi-Fi'],
     ['dice', 'Spoločenské hry'],
@@ -354,11 +355,14 @@ const account = () => `${intro('Konto', 'profile')}
     <noscript><p>Na používanie konta povoľ JavaScript.</p></noscript>
   </div>`;
 
-const navigation = () => section('Navigácia', `<ul class="destination-list">${destinations.map(({ name, place, coordinates }) => `<li>
-  <a href="${escape(maps('dir', { destination: coordinates.join(','), travelmode: 'driving' }))}" data-destination="${coordinates.join(',')}" data-destination-name="${escape(name)}">
-    <span><strong>${name}</strong><small>${place}</small></span><span class="tile-icon">${icon('navigation')}</span>
-  </a>
-</li>`).join('')}</ul>`, 'navigacia');
+function destinationLink({ name, coordinates }, label, style = '') {
+  const destination = coordinates.join(',');
+  const href = maps('dir', { destination, travelmode: 'driving' });
+  return `<a${style ? ` class="${style}"` : ''} href="${escape(href)}" data-destination="${destination}" data-destination-name="${escape(name)}">${label}</a>`;
+}
+
+const navigation = () => section('Navigácia', `<ul class="destination-list">${destinations.map((destination) => `<li>${destinationLink(destination,
+  `<span><strong>${destination.name}</strong><small>${destination.place}</small></span><span class="tile-icon">${icon('navigation')}</span>`)}</li>`).join('')}</ul>`, 'navigacia');
 
 const map = () => `${intro('Mapa a strediská', 'map', [
     local('#navigacia', `${icon('navigation')} Navigácia`, 'button button-secondary'),
@@ -482,8 +486,8 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'stay' ? '20261219-stay-room-colors' : assetVersion}">
-  <script type="module" src="${root}assets/site.mjs?v=${assetVersion}"></script>
+  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'stay' ? stayAssetVersion : assetVersion}">
+  <script type="module" src="${root}assets/site.mjs?v=${key === 'stay' ? stayAssetVersion : assetVersion}"></script>
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">
   <a class="skip-link" href="#obsah">Preskočiť na obsah</a>
