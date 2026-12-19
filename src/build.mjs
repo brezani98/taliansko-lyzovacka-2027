@@ -16,7 +16,7 @@ const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https:/
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
-const stayAssetVersion = '20261219-stay-bathrooms';
+const stayAssetVersion = '20261219-stay-summary';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -124,11 +124,12 @@ const bedroomBeds = [
   ['bed', 'Samostatná posteľ (200 × 80 cm)', 2],
 ];
 
-const stay = () => `${intro(trip.stay.name, 'house', destinationLink(destinations[0], `${icon('navigation')} Navigácia`, 'button') + local('#izby', 'Izby', 'button button-secondary'), trip.village)}
+const stay = () => `<div class="container stay-summary">
+  ${intro(trip.stay.name, 'house', destinationLink(destinations[0], `${icon('navigation')} Navigácia`, 'button') + local('#izby', 'Izby', 'button button-secondary'), trip.village)}
   ${section('Kapacita a toalety', `<dl class="stay-facts"><div><dt>Kapacita</dt><dd>10 + 2 <small>lôžok a prísteliek</small></dd></div><div><dt>Toalety</dt><dd>2</dd></div></dl>`, 'kapacita', true)}
+  </div>
   ${section('Vybavenie', `<div class="stay-shared">${stayAmenities([
     ['wifi', 'Wi-Fi'],
-    ['dice', 'Spoločenské hry'],
     ['car', 'Parkovanie'],
     ['noPets', 'Domáce zvieratá nie sú povolené'],
   ])}</div>`, 'vybavenie')}
@@ -139,6 +140,8 @@ const stay = () => `${intro(trip.stay.name, 'house', destinationLink(destination
       ['sofa', 'Rozkladací gauč (145 cm)', 1],
       ['bed', 'Prístelka (200 × 80 cm)', 2],
       ['tv', 'TV s Disney+ a O2 TV'],
+      ['cabinet', 'Skrinka pod TV'],
+      ['dice', 'Spoločenské hry'],
     ]],
   ].map(([photo, title, items]) => panel(title, stayAmenities(items) + stayPhoto(photo))).join('')}</div>`, 'izby', true)}
   ${section('Kuchyňa a kúpeľne', `<div class="columns stay-feature">

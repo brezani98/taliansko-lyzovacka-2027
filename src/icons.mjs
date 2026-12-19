@@ -32,6 +32,7 @@ const paths = {
   chair: '<path d="M7 14V5h8v9M7 14h10v3H7m1 0v4m8-4v4"/>',
   wardrobe: '<rect x="4" y="3" width="16" height="17" rx="1"/><path d="M12 3v17M6 20v1m12-1v1M9 10v3m6-3v3"/>',
   tv: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>',
+  cabinet: '<rect x="3" y="7" width="18" height="11" rx="2"/><path d="M5 18v2m14-2v2M12 7v11m-4-6h.01m8 0h.01"/>',
   wifi: '<path d="M3 9a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 3a4.5 4.5 0 0 1 6 0m-3 3h.01"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',
   noPets: '<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12M8 13c1-1 1-3 3-3s2 2 3 3c2 2 0 4-2 3l-1-.5-1 .5c-2 1-4-1-2-3Zm6-5h.01m3 2h.01M8 9h.01"/>',
