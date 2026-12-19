@@ -17,7 +17,7 @@ if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
 const stayAssetVersion = '20261219-stay-thumbnails';
-const expenseAssetVersion = '20261219-expense-receipts';
+const expenseAssetVersion = '20261219-expense-compression';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -460,7 +460,7 @@ const expenses = () => `${intro('Vyúčtovanie', 'receipt')}
         <div class="expense-description">
           <label data-expense-label>Čo si platil<input name="label" maxlength="80" placeholder="Napríklad nákup v Lidli" required></label>
           <label class="expense-receipt button button-secondary">${icon('receipt')} Pridať účtenku
-            <input type="file" name="receipt" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <input type="file" name="receipt" accept="image/*,application/pdf">
           </label>
         </div>
         <p class="note" data-receipt-name></p>

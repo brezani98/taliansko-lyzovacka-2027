@@ -19,6 +19,37 @@ function readReceipt(file) {
   });
 }
 
+async function prepareReceipt(file) {
+  const limit = 1000000;
+  if (file.type === 'application/pdf') {
+    if (file.size > limit) throw new Error('PDF účtenka môže mať najviac 1 MB.');
+    return readReceipt(file);
+  }
+  if (!file.type.startsWith('image/')) throw new Error('Vyber obrázok alebo PDF účtenky.');
+  if (file.size <= limit && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return readReceipt(file);
+
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch { throw new Error('Fotku sa nepodarilo spracovať. Skús ju uložiť ako JPG.'); }
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    let scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    for (let attempt = 0; attempt < 8; attempt++) {
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const quality = Math.max(0.55, 0.88 - attempt * 0.045);
+      const compressed = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (compressed && compressed.size <= limit) return readReceipt(compressed);
+      if (attempt >= 2) scale *= 0.8;
+    }
+    throw new Error('Fotku sa nepodarilo zmenšiť pod 1 MB.');
+  } finally { bitmap.close(); }
+}
+
 export function expensePage(root, { api, token, message }) {
   const find = (selector) => root.querySelector(selector);
   const status = find('[data-expense-status]');
@@ -171,10 +202,6 @@ export function expensePage(root, { api, token, message }) {
       return;
     }
     const file = receipt.files[0];
-    if (file && (file.size > 1000000 || !['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type))) {
-      message(formStatus, 'Účtenka musí byť JPG, PNG, WebP alebo PDF do 1 MB.', true);
-      return;
-    }
     busy = save.disabled = cancel.disabled = true;
     ++generation;
     try {
@@ -182,7 +209,10 @@ export function expensePage(root, { api, token, message }) {
         kind: 'expense', label: label.value.trim(), cents: Math.round(amount.valueAsNumber * 100),
         payer: payer.value, state: paid.checked ? 'paid' : 'planned', participants: [...selected],
       };
-      if (file) data.receipt = await readReceipt(file);
+      if (file) {
+        message(formStatus, 'Spracúvam účtenku…');
+        data.receipt = await prepareReceipt(file);
+      }
       else if (removeExistingReceipt) data.receipt = null;
       const fingerprint = JSON.stringify(data);
       if (draft?.fingerprint !== fingerprint) draft = { id: crypto.randomUUID(), fingerprint };
