@@ -676,6 +676,12 @@ html[data-theme="dark"] .home-copy .button:not(.button-secondary) { color: #1443
 .schedule > [data-day-type="tarvisio"] { --day-color: #c0668b; }
 .schedule > [data-day-type="flexible"] { --day-color: #6684aa; }
 .schedule > [data-day-type="outing"] { --day-color: #c78953; }
+body[data-page="program"] .schedule > li { background: var(--color-well); border-color: var(--color-rule); }
+body[data-page="program"] .schedule > li:nth-child(4n + 1) { background: var(--ice); }
+body[data-page="program"] .schedule > li:nth-child(4n + 2) { background: var(--frost); }
+body[data-page="program"] .schedule > li:nth-child(4n + 3) { background: var(--mist); }
+body[data-page="program"] .schedule > li:nth-child(4n) { background: var(--color-coral, #ffdbd6); }
+html[data-theme="dark"] body[data-page="program"] .schedule > li:nth-child(4n) { background: #513734; }
 .schedule > [data-day-type="tarvisio"] .tile-icon { background: var(--color-coral); }
 .schedule > [data-day-type="outing"] .tile-icon { background: var(--warm); color: var(--warm-ink); }
 .schedule h3 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.26rem, 2vw, 1.64rem); }

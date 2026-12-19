@@ -502,7 +502,7 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'stay' ? stayAssetVersion : assetVersion}">
+  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'program' ? '20261219-program-colors' : key === 'stay' ? stayAssetVersion : assetVersion}">
   <script type="module" src="${root}assets/site.mjs?v=${key === 'stay' ? stayAssetVersion : assetVersion}"></script>
   ${key === 'stay' ? `<script type="module" src="${root}assets/stay-photos.mjs?v=${stayAssetVersion}"></script>` : ''}
 </head>
