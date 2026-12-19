@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-stay-rooms';
+const assetVersion = '20261219-stay-equipment';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -40,11 +40,9 @@ const hrefFor = (from, to) => `${from === 'home' ? './' : '../'}${pages[to][0] ?
 const action = (from, to, label, secondary = false) => local(hrefFor(from, to), label, `button${secondary ? ' button-secondary' : ''}`);
 const guidePhoto = (file, alt) => ({ file: `${file}.webp`, width: 900, height: 600, alt });
 const foodPhoto = guidePhoto('strava', 'Cestoviny, pečivo a syr na stole');
-function photograph(root, { file, alt, width, height, label }, priority = false) {
-  const src = `${root}assets/${escape(file)}`;
-  const image = `<img src="${src}" width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
-  const content = label ? `<a href="${src}" aria-label="${escape(`Otvoriť fotografiu – ${label}`)}">${image}</a>` : image;
-  return `<figure class="photo">${content}</figure>`;
+function photograph(root, { file, alt, width, height }, priority = false) {
+  const src = `${root}assets/${escape(file)}?v=${assetVersion}`;
+  return `<figure class="photo"><img src="${src}" width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></figure>`;
 }
 const intro = (title, visual, actions = '', subtitle = '') => `<header class="page-intro container"><div class="intro-card${typeof visual === 'object' ? ' with-photo' : ''}"><div class="intro-copy"><h1>${title}</h1>${subtitle ? `<p class="lead">${subtitle}</p>` : ''}${actions ? `<div class="actions">${actions}</div>` : ''}</div>${typeof visual === 'object' ? photograph('../', visual, true) : `<span class="intro-symbol">${icon(visual)}</span>`}</div></header>`;
 const section = (title, body, id = '', hideTitle = false) => `<section class="container content-section"${id ? ` id="${id}"` : ''}><h2${hideTitle ? ' class="visually-hidden"' : ''}>${title}</h2>${body}</section>`;
@@ -124,18 +122,58 @@ function stayPhoto(key) {
   return photo ? photograph('../', photo) : '';
 }
 
+function stayAmenities(items) {
+  return `<ul class="stay-amenities" role="list">${items.map(([symbol, label, count]) =>
+    `<li>${icon(symbol)}<span>${count ? `<strong>${count}×</strong> ` : ''}${escape(label)}</span></li>`
+  ).join('')}</ul>`;
+}
+
+const bedroomBeds = [
+  ['doubleBed', 'Manželská posteľ', 1],
+  ['bed', 'Samostatná posteľ (200 × 80 cm)', 2],
+];
+
 const stay = () => `${intro(trip.stay.name, 'house', local('../mapa/#navigacia', `${icon('navigation')} Navigácia`, 'button') + local('#izby', 'Izby', 'button button-secondary'), trip.village)}
   ${section('Kapacita', `<dl class="stay-facts"><div><dt>Kapacita</dt><dd>10 + 2</dd><small>lôžok a prísteliek</small></div><div><dt>Terasa</dt><dd>27 m²</dd></div><div><dt>Toalety</dt><dd>2</dd></div></dl>`, 'kapacita', true)}
+  ${section('Vybavenie', `<div class="stay-shared">${stayAmenities([
+    ['wifi', 'Wi-Fi'],
+    ['dice', 'Spoločenské hry'],
+    ['car', 'Parkovanie'],
+    ['noPets', 'Domáce zvieratá nie sú povolené'],
+    ['washer', 'Práčka'],
+    ['dryer', 'Sušička'],
+    ['boot', 'Sušiak na lyžiarky'],
+  ])}</div>`, 'vybavenie')}
   ${section('Spálne a obývacia izba', `<div class="stay-rooms" id="fotografie">${[
-    ['bedroomOne', 'Hlavná spálňa', 'Manželská posteľ a dve samostatné postele (200 × 80 cm).', 'Písací stôl so stoličkou a skriňa.'],
-    ['bedroomTwo', 'Druhá spálňa', 'Manželská posteľ a dve samostatné postele (200 × 80 cm).', 'Skriňa.'],
-    ['livingRoom', 'Obývacia izba', 'Rozkladací gauč (145 cm) a dve prístelky (200 × 80 cm).', 'TV s Disney+ a O2 TV.'],
-  ].map(([photo, title, beds, extras]) => panel(title, `<p class="feature">${beds}</p><p>${extras}</p>${stayPhoto(photo)}`)).join('')}</div>`, 'izby')}
-  ${section('Vybavenie', `<div class="columns stay-feature">
-    ${panel('Kuchyňa', `<p>Chladnička, mikrovlnka, umývačka a stôl pre 10 ľudí.</p><p>Dolce Gusto, moka kanvica, rýchlovarná kanvica a toastovač. Kapsule si prines.</p>${stayPhoto('kitchen')}`)}
-    ${panel('Kúpeľňa a ostatné', `<p>Sprcha, uteráky, toaletné potreby, fén, práčka, sušička a sušiak na lyžiarky.</p><p>Wi-Fi, spoločenské hry a parkovanie. Domáce zvieratá nie sú povolené.</p>${stayPhoto('bathroom')}`)}
-  </div>`, 'vybavenie')}
-  ${section('Terasa', `<div class="panel columns"><p>Gril a sedenie pre 10 až 12 ľudí.</p>${stayPhoto('terrace')}</div>`, 'terasa')}`;
+    ['bedroomOne', 'Hlavná spálňa', [...bedroomBeds, ['desk', 'Písací stôl'], ['chair', 'Stolička'], ['wardrobe', 'Skriňa']]],
+    ['bedroomTwo', 'Druhá spálňa', [...bedroomBeds, ['wardrobe', 'Skriňa']]],
+    ['livingRoom', 'Obývacia izba', [
+      ['sofa', 'Rozkladací gauč (145 cm)', 1],
+      ['bed', 'Prístelka (200 × 80 cm)', 2],
+      ['tv', 'TV s Disney+ a O2 TV'],
+    ]],
+  ].map(([photo, title, items]) => panel(title, stayAmenities(items) + stayPhoto(photo))).join('')}</div>`, 'izby')}
+  ${section('Kuchyňa a kúpeľňa', `<div class="columns stay-feature">
+    ${panel('Kuchyňa', stayAmenities([
+      ['fridge', 'Chladnička'],
+      ['microwave', 'Mikrovlnka'],
+      ['dishwasher', 'Umývačka'],
+      ['table', 'Stôl pre 10 ľudí'],
+      ['coffee', 'Dolce Gusto (kapsule si prines)'],
+      ['moka', 'Moka kanvica'],
+      ['kettle', 'Rýchlovarná kanvica'],
+      ['toaster', 'Toastovač'],
+    ]) + stayPhoto('kitchen'))}
+    ${panel('Kúpeľňa', stayAmenities([
+      ['shower', 'Sprcha'],
+      ['towel', 'Uteráky'],
+      ['soap', 'Toaletné potreby'],
+      ['hairdryer', 'Fén'],
+    ]) + stayPhoto('bathroom'))}
+  </div>`, 'kuchyna-kupelna')}
+  ${section('Terasa', `<div class="panel columns">${stayAmenities([
+    ['grill', 'Gril'], ['table', 'Sedenie pre 10 až 12 ľudí'],
+  ])}${stayPhoto('terrace')}</div>`, 'terasa')}`;
 
 const program = () => `${intro('Program', 'calendar', '', trip.dates)}
   ${section('Plán po dňoch', text('p', 'Poradie lyžiarskych dní závisí od počasia a prevádzky lanoviek.', 'schedule-note') + rowDays(days), '', true)}`;
