@@ -16,7 +16,7 @@ const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https:/
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
-const stayAssetVersion = '20261219-stay-navigation';
+const stayAssetVersion = '20261219-stay-bathrooms';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -131,9 +131,6 @@ const stay = () => `${intro(trip.stay.name, 'house', destinationLink(destination
     ['dice', 'Spoločenské hry'],
     ['car', 'Parkovanie'],
     ['noPets', 'Domáce zvieratá nie sú povolené'],
-    ['washer', 'Práčka'],
-    ['dryer', 'Sušička'],
-    ['boot', 'Sušiak na lyžiarky'],
   ])}</div>`, 'vybavenie')}
   ${section('Spálne a obývacia izba', `<div class="stay-rooms" id="fotografie">${[
     ['bedroomOne', 'Hlavná spálňa', [...bedroomBeds, ['desk', 'Písací stôl'], ['chair', 'Stolička'], ['wardrobe', 'Skriňa']]],
@@ -144,7 +141,7 @@ const stay = () => `${intro(trip.stay.name, 'house', destinationLink(destination
       ['tv', 'TV s Disney+ a O2 TV'],
     ]],
   ].map(([photo, title, items]) => panel(title, stayAmenities(items) + stayPhoto(photo))).join('')}</div>`, 'izby', true)}
-  ${section('Kuchyňa a kúpeľňa', `<div class="columns stay-feature">
+  ${section('Kuchyňa a kúpeľne', `<div class="columns stay-feature">
     ${panel('Kuchyňa', stayAmenities([
       ['fridge', 'Chladnička'],
       ['microwave', 'Mikrovlnka'],
@@ -155,12 +152,18 @@ const stay = () => `${intro(trip.stay.name, 'house', destinationLink(destination
       ['kettle', 'Rýchlovarná kanvica'],
       ['toaster', 'Toastovač'],
     ]) + stayPhoto('kitchen'))}
-    ${panel('Kúpeľňa', stayAmenities([
+    ${panel('Prvá kúpeľňa', stayAmenities([
       ['shower', 'Sprcha'],
       ['towel', 'Uteráky'],
       ['soap', 'Toaletné potreby'],
       ['hairdryer', 'Fén'],
     ]) + stayPhoto('bathroom'))}
+    ${panel('Druhá kúpeľňa', stayAmenities([
+      ['washer', 'Práčka'],
+      ['dryer', 'Sušička'],
+      ['boot', 'Sušiak na lyžiarky'],
+      ['toilet', 'Záchod'],
+    ]) + note('Bez fotografie'))}
   </div>`, 'kuchyna-kupelna', true)}
   ${section('Terasa', `<div class="panel columns">${stayAmenities([
     ['grill', 'Gril'], ['table', 'Sedenie pre 10 až 12 ľudí'],

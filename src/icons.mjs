@@ -38,6 +38,7 @@ const paths = {
   washer: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M4 7h16M7 5h.01"/>',
   dryer: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7h16m-9 3c-3 2 3 3 0 6m3-6c-3 2 3 3 0 6"/>',
   boot: '<path d="M5 3h6v9l3 2h5a2 2 0 0 1 2 2v3H4v-5l1-3V3Zm0 4h6m-6 3h6M4 16h17"/>',
+  toilet: '<path d="M4 13V4h7v9m-4-6h1m-4 6h16v1a5 5 0 0 1-5 5h-1v2H8v-3a5 5 0 0 1-4-5Z"/>',
   fridge: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 9h12m-9-4v2m0 5v3"/>',
   microwave: '<rect x="2" y="6" width="20" height="12" rx="2"/><rect x="5" y="9" width="10" height="6" rx="1"/><path d="M18 10h.01M18 14h.01"/>',
   dishwasher: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7h16m-13 9h10m-9-5v2m4-2v2m4-2v2"/>',

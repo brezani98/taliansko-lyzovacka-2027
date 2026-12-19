@@ -299,7 +299,10 @@ body[data-page="stay"] #kapacita { margin-bottom: clamp(16px, 3vw, 24px); }
 :is(.stay-rooms, .stay-feature) .panel { display: flex; flex-direction: column; }
 .stay-rooms > .panel:nth-child(1), .stay-feature > .panel:nth-child(2) { background: var(--ice); }
 .stay-rooms > .panel:nth-child(2), .stay-feature > .panel:nth-child(1) { background: var(--frost); }
-.stay-rooms > .panel:nth-child(3) { background: var(--color-coral, #ffdbd6); }
+.stay-rooms > .panel:nth-child(3), .stay-feature > .panel:nth-child(3) { background: var(--color-coral, #ffdbd6); }
+@media (min-width: 48rem) {
+  .stay-feature { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 body[data-page="stay"] #izby { margin-bottom: var(--gap-columns); }
 .stay-amenities { display: grid; align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .stay-amenities li { display: flex; align-items: flex-start; gap: 8px; }
