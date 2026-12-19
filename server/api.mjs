@@ -345,26 +345,26 @@ async function hiddenItems(db, accountId, list) {
   return results.map(({ item }) => item);
 }
 
-async function packingVisibility(request, db) {
+async function deletePackingItem(request, db) {
   const account = await identify(request, db);
-  const { item, list, hidden } = await body(request);
-  if (['packing', 'gear'].includes(list) && item === undefined && hidden === false) {
-    await db.prepare('DELETE FROM packing_hidden WHERE account_id = ? AND list = ?').bind(account.id, list).run();
-    return { hidden };
-  }
-  if (typeof item !== 'string' || typeof hidden !== 'boolean' || !['packing', 'gear'].includes(list)) {
-    throw new RequestError(400, 'Vyber platnú položku a jej zobrazenie.');
-  }
-  const builtIn = list === 'gear' ? gearItems.has(item) : items.has(item);
-  const personal = list === 'packing' && idPattern.test(item) && await db.prepare('SELECT id FROM personal_packing_items WHERE id = ? AND account_id = ?')
+  const { item } = await body(request);
+  if (typeof item !== 'string') throw new RequestError(400, 'Vyber platnú položku.');
+  const personal = idPattern.test(item) && await db.prepare('SELECT id FROM personal_packing_items WHERE id = ? AND account_id = ?')
     .bind(item, account.id).first();
-  if (!builtIn && !personal && !await containsAddition(db, item, list)) throw new RequestError(404, 'Táto položka v zozname neexistuje.');
-  if (hidden) {
-    await db.prepare('INSERT OR IGNORE INTO packing_hidden (account_id, list, item) VALUES (?, ?, ?)').bind(account.id, list, item).run();
-  } else {
-    await db.prepare('DELETE FROM packing_hidden WHERE account_id = ? AND list = ? AND item = ?').bind(account.id, list, item).run();
+  if (personal) {
+    await db.prepare('DELETE FROM personal_packing_items WHERE id = ? AND account_id = ?').bind(item, account.id).run();
+    await db.prepare('DELETE FROM packing WHERE account_id = ? AND item = ?').bind(account.id, item).run();
+    await db.prepare("DELETE FROM packing_hidden WHERE account_id = ? AND list = 'packing' AND item = ?").bind(account.id, item).run();
+    return { deleted: true };
   }
-  return { hidden };
+  if (!items.has(item) && !await containsAddition(db, item, 'packing')) {
+    throw new RequestError(404, 'Táto položka v zozname neexistuje.');
+  }
+  // Built-in items live in the source list. Record their permanent deletion for this account.
+  await db.prepare("INSERT OR IGNORE INTO packing_hidden (account_id, list, item) VALUES (?, 'packing', ?)")
+    .bind(account.id, item).run();
+  await db.prepare('DELETE FROM packing WHERE account_id = ? AND item = ?').bind(account.id, item).run();
+  return { deleted: true };
 }
 
 async function addSharedGear(request, db, account) {
@@ -459,12 +459,14 @@ async function shoppingPlan(request, db) {
   const exists = typeof id === 'string' && (shoppingDefaultIds.has(id) || (idPattern.test(id) &&
     await db.prepare('SELECT id FROM shopping_items WHERE id = ?').bind(id).first()));
   if (!exists) throw new RequestError(404, 'Položka v nákupnom zozname neexistuje.');
-  if (request.method === 'DELETE') {
+  if (request.method !== 'DELETE') throw new RequestError(405, 'Odstránenú položku nemožno obnoviť.');
+  if (shoppingDefaultIds.has(id)) {
     await db.prepare('INSERT OR IGNORE INTO shopping_removed (id) VALUES (?)').bind(id).run();
   } else {
+    await db.prepare('DELETE FROM shopping_items WHERE id = ?').bind(id).run();
     await db.prepare('DELETE FROM shopping_removed WHERE id = ?').bind(id).run();
   }
-  return { id };
+  return { id, deleted: true };
 }
 
 async function handle(request, env) {
@@ -480,8 +482,8 @@ async function handle(request, env) {
       await db.prepare('SELECT id FROM accounts LIMIT 1').first();
       return send(request, { ready: true });
     }
-    if (route === 'PUT /api/packing-visibility') return send(request, await packingVisibility(request, db));
-    if (pathname === '/api/shopping' && ['GET', 'POST', 'DELETE', 'PUT'].includes(request.method)) {
+    if (route === 'DELETE /api/packing') return send(request, await deletePackingItem(request, db));
+    if (pathname === '/api/shopping' && ['GET', 'POST', 'DELETE'].includes(request.method)) {
       return send(request, await shoppingPlan(request, db), request.method === 'POST' ? 201 : 200);
     }
     if (route === 'POST /api/accounts') return send(request, await credentialAccount(request, env, 'register'), 201);
@@ -508,16 +510,20 @@ async function handle(request, env) {
       const { results } = await db.prepare('SELECT item FROM packing WHERE account_id = ?').bind(account.id).all();
       const { results: personalItems } = await db.prepare(`SELECT id, title, scope FROM personal_packing_items
         WHERE account_id = ? ORDER BY created_at, id`).bind(account.id).all();
+      const deletedItems = await hiddenItems(db, account.id, 'packing');
       return send(request, {
         items: results.map(({ item }) => item),
         personalItems: personalItems.map(({ id, title, scope }) => scope === 'personal' ? { id, title } : { id, title, scope }),
-        hiddenItems: await hiddenItems(db, account.id, 'packing'),
+        deletedItems,
       });
     }
     if (route === 'POST /api/packing') return send(request, await addPersonalItem(request, db, await identify(request, db)), 201);
     if (request.method === 'PUT' && pathname.startsWith('/api/packing/')) {
       const account = await identify(request, db);
       const item = pathname.slice('/api/packing/'.length);
+      const deleted = await db.prepare("SELECT item FROM packing_hidden WHERE account_id = ? AND list = 'packing' AND item = ?")
+        .bind(account.id, item).first();
+      if (deleted) throw new RequestError(404, 'Táto položka bola odstránená.');
       if (!items.has(item)) {
         const personal = idPattern.test(item) && await db.prepare('SELECT id FROM personal_packing_items WHERE id = ? AND account_id = ?')
           .bind(item, account.id).first();

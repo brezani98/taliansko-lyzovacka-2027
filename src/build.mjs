@@ -18,7 +18,7 @@ const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-compact';
-const packingAssetVersion = '20261219-section-edit';
+const packingAssetVersion = '20261219-permanent-delete';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -307,13 +307,11 @@ const addListForm = (group) => `<form id="${group}-entry" class="list-entry" dat
 </form>`;
 const sectionEdit = () => '<button type="button" class="section-edit" data-section-edit aria-pressed="false" hidden>Upraviť</button>';
 const packingHeading = (title, symbol, editable = false) => `<summary class="packing-heading"><span class="tile-icon">${icon(symbol)}</span><span class="packing-heading-title">${title}</span>${editable ? sectionEdit() : ''}${icon('more')}</summary>`;
-const restorePacking = () => '<button class="plain-button" type="button" data-restore-rows hidden>Obnoviť skryté položky</button>';
 const shoppingList = () => `<section class="container content-section" id="nakupny-zoznam" data-shopping>
   <h2>Nákupný zoznam</h2>
   <div class="shopping-feedback" data-shopping-feedback>
     <p data-shopping-sign-in>${local('../konto/', 'Prihlásiť sa na úpravy nákupu', 'text-link')}</p>
     <p class="note" role="status" data-shopping-status></p>
-    <button class="plain-button" type="button" data-shopping-undo hidden>Vrátiť odobratie</button>
   </div>
   <div class="shopping-categories">
   ${shoppingCategories.map(({ title, icon: symbol, groups }, index) => `<details class="packing-section" data-shopping-category${index === 0 ? ' open' : ''}>
@@ -335,7 +333,7 @@ const shoppingList = () => `<section class="container content-section" id="nakup
 const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
   <div class="container packing-summary" data-packing-summary>
     <div class="progress-wrap"><label for="packing-progress">Vybavené <strong data-progress-label>— / ${packingTotal}</strong></label><progress id="packing-progress" value="0" max="${packingTotal}" hidden></progress></div>
-    <a class="button" href="${hrefFor('packing', 'account')}" data-packing-sign-in>Prihlásiť sa na úpravy</a>${restorePacking()}<p class="note" data-packing-message role="status"></p>
+    <a class="button" href="${hrefFor('packing', 'account')}" data-packing-sign-in>Prihlásiť sa na úpravy</a><p class="note" data-packing-message role="status"></p>
   </div>
   <div class="container columns packing-columns" data-packing>
     <details class="packing-section packing-personal" data-personal open hidden>
@@ -358,7 +356,7 @@ const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
     <p class="note" data-gear-status role="status">Načítavam zoznam…</p>
     <p data-gear-login hidden>${local('../konto/', 'Prihlásiť sa', 'text-link')}</p>
     <ul class="gear-list" data-gear-items>${sharedGear.map(([id, title]) => `<li data-gear-item="${id}">${text('strong', title)}<span data-gear-person>Voľné</span><button class="button button-secondary" type="button" data-gear-action hidden>Prinesiem</button></li>`).join('')}</ul>
-    ${addListButton('gear', 'Pridať spoločnú vec')}${addListForm('gear')}${restorePacking()}
+    ${addListButton('gear', 'Pridať spoločnú vec')}${addListForm('gear')}
     </div></details>
   </section>
   ${shoppingList()}`;

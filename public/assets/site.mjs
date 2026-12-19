@@ -1,4 +1,4 @@
-const assetVersion = '20261219-section-edit';
+const assetVersion = '20261219-permanent-delete';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;

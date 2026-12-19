@@ -93,8 +93,8 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
   await endpoint('/shopping', { method: 'DELETE', token: second.token, data: { id: purchase.id } });
   await endpoint('/shopping', { method: 'DELETE', token: second.token, data: { id: 'base-eggs' } });
   assert.ok(!(await endpoint('/shopping', { token: first.token })).items.some(({ id }) => id === purchase.id || id === 'base-eggs'));
-  await endpoint('/shopping', { method: 'PUT', token: first.token, data: { id: 'base-eggs' } });
-  assert.ok((await endpoint('/shopping')).items.some(({ id }) => id === 'base-eggs'));
+  await endpoint('/shopping', { method: 'PUT', token: first.token, data: { id: 'base-eggs' }, status: 404 });
+  assert.ok(!(await endpoint('/shopping')).items.some(({ id }) => id === 'base-eggs'));
 
   const newGear = { id: crypto.randomUUID(), title: 'Predlžovačka' };
   await endpoint('/gear', { method: 'POST', data: newGear, status: 401 });
@@ -140,20 +140,19 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
   await endpoint('/packing', { method: 'POST', token: first.token, data: { ...clothes, scope: 'gear' }, status: 400 });
   assert.deepEqual(await endpoint('/packing', { method: 'POST', token: first.token, data: clothes, status: 201 }), clothes);
   assert.ok((await endpoint('/packing', { token: first.token })).personalItems.some(({ id, scope }) => id === clothes.id && scope === 'packing-clothes'));
-  const hide = (token, list, item, hidden = true, status = 200) =>
-    endpoint('/packing-visibility', { method: 'PUT', token, data: { list, item, hidden }, status });
-  await hide(undefined, 'packing', 'skis', true, 401);
-  await hide(second.token, 'packing', clothes.id, true, 404);
-  await hide(first.token, 'packing', clothes.id);
-  await hide(first.token, 'packing', 'skis');
-  assert.deepEqual(new Set((await endpoint('/packing', { token: first.token })).hiddenItems), new Set([clothes.id, 'skis']));
-  assert.deepEqual((await endpoint('/packing', { token: second.token })).hiddenItems, []);
-  await hide(first.token, 'packing', undefined, false);
-  assert.deepEqual((await endpoint('/packing', { token: first.token })).hiddenItems, []);
-  assert.ok((await endpoint('/packing', { token: first.token })).items.includes('skis'));
-  await hide(first.token, 'gear', 'speaker');
-  assert.deepEqual((await endpoint('/gear', { token: first.token })).hiddenItems, ['speaker']);
-  assert.deepEqual((await endpoint('/gear', { token: second.token })).hiddenItems, []);
+  const removePacking = (token, item, status = 200) =>
+    endpoint('/packing', { method: 'DELETE', token, data: { item }, status });
+  await removePacking(undefined, 'skis', 401);
+  await removePacking(second.token, clothes.id, 404);
+  await removePacking(first.token, clothes.id);
+  await removePacking(first.token, personal.id);
+  await removePacking(first.token, 'skis');
+  const afterDelete = await endpoint('/packing', { token: first.token });
+  assert.deepEqual(afterDelete.personalItems, []);
+  assert.ok(!afterDelete.items.includes(personal.id));
+  assert.ok(afterDelete.deletedItems.includes('skis'));
+  assert.deepEqual((await endpoint('/packing', { token: second.token })).deletedItems, []);
+  await endpoint('/packing-visibility', { method: 'PUT', token: first.token, data: { list: 'packing', hidden: false }, status: 404 });
 
   const expense = { id: crypto.randomUUID(), label: 'Nákup', cents: 1000, payer: 'Miro', state: 'paid', participants: ['Miro', 'Zuzka'] };
   await endpoint('/expenses', { method: 'POST', token: first.token, data: expense, status: 201 });

@@ -74,20 +74,21 @@ function packingItem({ id, title }) {
 }
 
 function removableRows(root, list, options) {
-  const { api, status, message, restore, onChange, onRemoved } = options;
-  let hiddenItems = new Set();
+  const { api, status, message, onChange, onRemoved } = options;
+  let deleted = new Set();
   let saving = false;
 
   function update() {
-    for (const row of root.querySelectorAll('[data-removable]')) row.hidden = hiddenItems.has(row.dataset.removable);
-    restore.hidden = hiddenItems.size === 0;
+    for (const row of root.querySelectorAll('[data-removable]')) {
+      if (deleted.has(row.dataset.removable)) row.remove();
+    }
     onChange();
   }
 
   function add(row, id, label) {
     if (row.hasAttribute('data-removable')) return;
+    if (deleted.has(id)) { row.remove(); return; }
     row.dataset.removable = id;
-    row.hidden = hiddenItems.has(id);
     const content = document.createElement('div');
     content.className = 'packing-row-content';
     content.append(...row.childNodes);
@@ -102,37 +103,20 @@ function removableRows(root, list, options) {
     if (!remove || saving) return;
     const row = remove.closest('[data-removable]');
     const section = row.closest('details');
+    const id = row.dataset.removable;
     saving = remove.disabled = true;
     try {
-      if (list === 'gear') {
-        await api('/gear', { method: 'DELETE', body: { item: row.dataset.removable } });
-        onRemoved?.(row.dataset.removable);
-        row.remove();
-      } else {
-        await api('/packing-visibility', { method: 'PUT', body: { list, item: row.dataset.removable, hidden: true } });
-        hiddenItems.add(row.dataset.removable);
-      }
+      await api('/' + list, { method: 'DELETE', body: { item: id } });
+      deleted.add(id);
+      onRemoved?.(id);
+      row.remove();
       update();
       section?.querySelector('[data-section-edit]')?.focus();
-      message(status, list === 'gear' ? 'Spoločná vec bola odstránená pre všetkých.' : 'Položka bola odstránená z tvojho zoznamu.');
+      message(status, list === 'gear' ? 'Spoločná vec bola odstránená pre všetkých.' : 'Položka bola odstránená zo zoznamu.');
     } catch (error) { message(status, error.message, true); }
     finally { saving = remove.disabled = false; }
   });
-
-  restore.addEventListener('click', async () => {
-    if (saving) return;
-    saving = restore.disabled = true;
-    try {
-      await api('/packing-visibility', { method: 'PUT', body: { list, hidden: false } });
-      hiddenItems.clear();
-      update();
-      status.tabIndex = -1;
-      message(status, 'Skryté položky sú obnovené.');
-      status.focus();
-    } catch (error) { message(status, error.message, true); }
-    finally { saving = restore.disabled = false; }
-  });
-  return { add, setHidden(items) { if (!saving) hiddenItems = new Set(items); update(); } };
+  return { add, setDeleted(items) { if (!saving) deleted = new Set(items); update(); } };
 }
 
 export async function packing(root, { api, token, hasBackend, message, onSessionExpired }) {
@@ -143,8 +127,8 @@ export async function packing(root, { api, token, hasBackend, message, onSession
   const personalItems = $('[data-personal-items]', personal);
   const emptyPersonal = $('[data-personal-empty]', personal);
   const groups = new Map([...root.querySelectorAll('[data-packing-group]')].map((list) => [list.dataset.packingGroup, list]));
-  const rows = removableRows(root, 'packing', { api, status, message, restore: $('[data-restore-rows]', summary), onChange: updateProgress });
-  let canHide = false;
+  const rows = removableRows(root, 'packing', { api, status, message, onChange: updateProgress });
+  let canDelete = false;
   let completed;
 
   function updateProgress() {
@@ -159,7 +143,7 @@ export async function packing(root, { api, token, hasBackend, message, onSession
   function initializeInputs() {
     if (completed) {
       for (const input of root.querySelectorAll('input[type="checkbox"]')) {
-        if (canHide && !input.closest('li').hasAttribute('data-removable')) {
+        if (canDelete && !input.closest('li').hasAttribute('data-removable')) {
           rows.add(input.closest('li'), input.value, input.closest('label').textContent.trim());
         }
         if (input.hasAttribute('aria-busy')) continue;
@@ -183,7 +167,7 @@ export async function packing(root, { api, token, hasBackend, message, onSession
       return;
     }
     for (const [scope, list] of [['personal', personalItems], ...groups]) {
-      sectionEditor(list.closest('details'))(canHide);
+      sectionEditor(list.closest('details'))(canDelete);
       listEntry(list.closest('details'), {
         message,
         async save(draft) {
@@ -191,7 +175,7 @@ export async function packing(root, { api, token, hasBackend, message, onSession
           addPersonal([item]);
           message(status, 'Položka je pridaná.');
         },
-      })(scope === 'personal' || canHide);
+      })(scope === 'personal' || canDelete);
     }
     addPersonal(items);
   }
@@ -205,8 +189,8 @@ export async function packing(root, { api, token, hasBackend, message, onSession
 
   if (!token) return;
   try {
-    const { items, personalItems: own, hiddenItems } = await api('/packing');
-    canHide = Array.isArray(hiddenItems);
+    const { items, personalItems: own, deletedItems } = await api('/packing');
+    canDelete = Array.isArray(deletedItems);
     completed = new Set(items);
     root.addEventListener('change', async ({ target: input }) => {
       if (!input.matches('input[type="checkbox"]')) return;
@@ -231,7 +215,7 @@ export async function packing(root, { api, token, hasBackend, message, onSession
     progress.hidden = false;
     showPersonal(own);
     initializeInputs();
-    rows.setHidden(hiddenItems ?? []);
+    rows.setDeleted(deletedItems ?? []);
     $('[data-packing-sign-in]', summary).hidden = true;
     message(status, '');
   } catch (error) {
@@ -271,7 +255,7 @@ export function gear(root, { api, token, hasBackend, message }) {
   const list = $('[data-gear-items]', root);
   const rows = new Map([...list.children].map((row) => [row.dataset.gearItem, row]));
   const removable = removableRows(root, 'gear', {
-    api, status, message, restore: $('[data-restore-rows]', root), onChange() {},
+    api, status, message, onChange() {},
     onRemoved(id) { ++revision; rows.delete(id); },
   });
   const enableEditing = sectionEditor($('details', root));
@@ -319,7 +303,7 @@ export function gear(root, { api, token, hasBackend, message }) {
         button.disabled = updating;
         if (signedIn && Array.isArray(data.hiddenItems)) removable.add(row, id, $('strong', row).textContent);
       }
-      removable.setHidden(data.hiddenItems ?? []);
+      removable.setDeleted(data.hiddenItems ?? []);
       enableEditing(signedIn && Array.isArray(data.hiddenItems));
       signIn.hidden = signedIn;
       showAdd(signedIn && canAdd);

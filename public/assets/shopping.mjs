@@ -22,11 +22,9 @@ function shoppingRow(item, canEdit, editing) {
 export function shopping(root, { api, token, message }) {
   const status = root.querySelector('[data-shopping-status]');
   const signIn = root.querySelector('[data-shopping-sign-in]');
-  const undo = root.querySelector('[data-shopping-undo]');
   const groups = new Map([...root.querySelectorAll('[data-shopping-group]')].map((group) => [group.dataset.shoppingGroup, group]));
   const editors = new Map([...groups].map(([id, group]) => [id, sectionEditor(group)]));
   let canEdit = false;
-  let lastRemoved;
   let busy = false;
   let revision = 0;
 
@@ -105,23 +103,16 @@ export function shopping(root, { api, token, message }) {
   }
 
   root.addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-shopping-remove], [data-shopping-undo]');
+    const button = event.target.closest('[data-shopping-remove]');
     if (!button || busy || !canEdit) return;
-    const removing = button !== undo;
-    const id = removing ? button.dataset.shoppingRemove : lastRemoved;
+    const id = button.dataset.shoppingRemove;
     if (!id) return;
     busy = button.disabled = true;
     ++revision;
     try {
-      await api('/shopping', { method: removing ? 'DELETE' : 'PUT', body: { id } });
-      lastRemoved = removing ? id : undefined;
-      undo.hidden = !lastRemoved;
-      if (removing) button.closest('[data-shopping-group]').querySelector('h3').focus();
-      else {
-        status.tabIndex = -1;
-        status.focus();
-      }
-      await refresh(removing ? 'Položka je odobratá zo spoločného nákupu.' : 'Položka je obnovená.');
+      await api('/shopping', { method: 'DELETE', body: { id } });
+      button.closest('[data-shopping-group]').querySelector('h3').focus();
+      await refresh('Položka bola odstránená zo spoločného nákupu.');
     } catch (error) { message(status, error.message, true); }
     finally { busy = button.disabled = false; }
   });
