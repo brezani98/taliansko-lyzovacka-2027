@@ -682,6 +682,27 @@ body[data-page="program"] .schedule > li:nth-child(4n + 2) { background: var(--f
 body[data-page="program"] .schedule > li:nth-child(4n + 3) { background: var(--mist); }
 body[data-page="program"] .schedule > li:nth-child(4n) { background: var(--color-coral, #ffdbd6); }
 html[data-theme="dark"] body[data-page="program"] .schedule > li:nth-child(4n) { background: #513734; }
+body[data-page="program"] .schedule { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+body[data-page="program"] .schedule > li {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--color-rule);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  grid-column: auto;
+}
+.schedule-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+body[data-page="program"] .schedule time { margin: 0; font-size: .9rem; }
+.schedule-card-top .tile-icon { width: 34px; height: 34px; flex-basis: 34px; border-radius: 11px; }
+body[data-page="program"] .schedule-entry { display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
+body[data-page="program"] .schedule h3 { font-size: clamp(1.45rem, 2.4vw, 2rem); line-height: 1.15; }
+body[data-page="program"] .schedule-link { margin-top: auto; padding-top: 6px; min-height: 34px; }
+@media (max-width: 44rem) {
+  body[data-page="program"] .schedule { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
 .schedule > [data-day-type="tarvisio"] .tile-icon { background: var(--color-coral); }
 .schedule > [data-day-type="outing"] .tile-icon { background: var(--warm); color: var(--warm-ink); }
 .schedule h3 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.26rem, 2vw, 1.64rem); }

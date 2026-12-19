@@ -102,13 +102,13 @@ export const apresSki = {
 export const cavePhoto = { file: 'cave-del-predil.jpg', width: 960, height: 720, alt: 'Cave del Predil pri vstupe do obce', author: 'ЭЯMДИИФ БIFFI', source: 'https://commons.wikimedia.org/wiki/File:Cave_del_Predil_-_panoramio.jpg', license: '3.0' };
 
 export const days = [
-  ['2027-02-05', 'Pi 5. 2.', 'Cesta a príchod', 'Žilina a Bratislava → Cave del Predil. Ubytovanie a nákup.'],
+  ['2027-02-05', 'Pi 5. 2.', 'Príchod', 'Žilina a Bratislava → Cave del Predil. Ubytovanie a nákup.'],
   ['2027-02-06', 'So 6. 2.', 'Sella Nevea', 'Vyzdvihnutie skipasov alebo výstroja.'],
   ['2027-02-07', 'Ne 7. 2.', 'Tarvisio', 'Nástup z Camporossa smerom na Monte Lussari.'],
-  ['2027-02-08', 'Po 8. 2.', 'Sella Nevea', ''],
-  ['2027-02-09', 'Ut 9. 2.', 'Tarvisio', 'Výber podľa otvorených tratí.'],
-  ['2027-02-10', 'St 10. 2.', 'Stredisko podľa podmienok', ''],
-  ['2027-02-11', 'Št 11. 2.', 'Rezerva alebo výlet', 'Jazero Predil, baňa Raibl, jazerá Fusine alebo lyžovanie navyše.'],
+  ['2027-02-08', 'Po 8. 2.', 'Oddych', 'Voľný deň.'],
+  ['2027-02-09', 'Ut 9. 2.', 'Sella Nevea', ''],
+  ['2027-02-10', 'St 10. 2.', 'Výlet', 'Jazero Predil, baňa Raibl alebo jazerá Fusine.'],
+  ['2027-02-11', 'Št 11. 2.', 'Sella Nevea / Tarvisio', 'Výber podľa podmienok.'],
   ['2027-02-12', 'Pi 12. 2.', 'Návrat domov', 'Odovzdanie ubytovania a cesta na Slovensko.'],
 ];
 

@@ -56,18 +56,17 @@ const programDays = [
   { type: 'travel', symbol: 'car', link: ['../mapa/#navigacia', 'Navigácia'] },
   { type: 'sella', symbol: 'mountain', link: ['../mapa/#sella-nevea-mapa', 'Mapa zjazdoviek'] },
   { type: 'tarvisio', symbol: 'mountain', link: ['../mapa/#tarvisio-mapa', 'Mapa zjazdoviek'] },
-  { type: 'sella', symbol: 'mountain' },
-  { type: 'tarvisio', symbol: 'mountain' },
-  { type: 'flexible', symbol: 'cloud', link: ['../pocasie/', 'Predpoveď'] },
+  { type: 'rest', symbol: 'house' },
+  { type: 'sella', symbol: 'mountain', link: ['../mapa/#sella-nevea-mapa', 'Mapa zjazdoviek'] },
   { type: 'outing', symbol: 'map', link: ['../mapa/#vylety', 'Tipy na výlety'] },
+  { type: 'flexible', symbol: 'mountain', link: ['../pocasie/', 'Predpoveď'] },
   { type: 'travel', symbol: 'house' },
 ];
 const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , name, desc], index) => {
   const { type, symbol, link } = programDays[index];
   return `<li data-day-type="${type}">
-    <span class="tile-icon">${icon(symbol)}</span>
-    <div class="schedule-entry"><time datetime="${date}">${formattedDay(date)}</time>
-      ${text('h3', name)}${text('p', desc)}
+    <div class="schedule-card-top"><time datetime="${date}">${formattedDay(date)}</time><span class="tile-icon">${icon(symbol)}</span></div>
+    <div class="schedule-entry">${text('h3', name)}${desc ? text('p', desc) : ''}
       ${link ? local(link[0], `${link[1]} ${icon('arrow')}`, 'schedule-link') : ''}
     </div>
   </li>`;
@@ -502,7 +501,7 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'program' ? '20261219-program-colors' : key === 'stay' ? stayAssetVersion : assetVersion}">
+  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
   <script type="module" src="${root}assets/site.mjs?v=${key === 'stay' ? stayAssetVersion : assetVersion}"></script>
   ${key === 'stay' ? `<script type="module" src="${root}assets/stay-photos.mjs?v=${stayAssetVersion}"></script>` : ''}
 </head>
