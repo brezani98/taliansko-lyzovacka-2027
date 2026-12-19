@@ -16,7 +16,7 @@ const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https:/
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
-const stayAssetVersion = '20261219-stay-frameless-photos';
+const stayAssetVersion = '20261219-stay-thumbnails';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -43,7 +43,11 @@ const guidePhoto = (file, alt) => ({ file: `${file}.webp`, width: 900, height: 6
 const foodPhoto = guidePhoto('strava', 'Cestoviny, pečivo a syr na stole');
 function photograph(root, { file, alt, width, height }, priority = false, preview = false) {
   const src = `${root}assets/${escape(file)}?v=${assetVersion}`;
-  const image = `<img src="${src}" width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+  const thumbnail = (size) => `${root}assets/${escape(file.replace(/\.jpg$/i, `-${size}.webp`))}?v=${stayAssetVersion}`;
+  const responsive = preview
+    ? ` srcset="${thumbnail(480)} 480w, ${thumbnail(960)} 960w" sizes="(max-width: 44rem) calc(100vw - 64px), (max-width: 60rem) 45vw, 32vw"`
+    : '';
+  const image = `<img src="${preview ? thumbnail(480) : src}"${responsive} width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   return `<figure class="photo">${preview ? `<a href="${src}" data-stay-photo aria-label="${escape(`Zväčšiť fotografiu: ${alt}`)}">${image}</a>` : image}</figure>`;
 }
 const intro = (title, visual, actions = '', subtitle = '') => `<header class="page-intro container"><div class="intro-card${typeof visual === 'object' ? ' with-photo' : ''}"><div class="intro-copy"><h1>${title}</h1>${subtitle ? `<p class="lead">${subtitle}</p>` : ''}${actions ? `<div class="actions">${actions}</div>` : ''}</div>${typeof visual === 'object' ? photograph('../', visual, true) : `<span class="intro-symbol">${icon(visual)}</span>`}</div></header>`;
