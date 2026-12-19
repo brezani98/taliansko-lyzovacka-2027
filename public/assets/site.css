@@ -282,9 +282,7 @@ body[data-page="food"] .intro-card, body[data-page="packing"] .intro-card { back
 .note { max-width: 70ch; margin-top: 12px; color: var(--color-muted); font-size: .92rem; }
 .note:empty { display: none; }
 [role="status"][data-error] { color: var(--color-error); }
-.prose-list, .facts { margin: 0; padding: 8px 20px; border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-well); }
-.prose-list { padding: 16px 20px 16px 38px; }
-.prose-list li + li { margin-top: 9px; }
+.facts { margin: 0; padding: 8px 20px; border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-well); }
 .facts > div { display: grid; grid-template-columns: minmax(120px, .34fr) minmax(0, 1fr); gap: 6px 20px; padding-block: 12px; }
 .facts > div + div { border-top: 1px solid var(--color-rule-2); }
 .facts dt { color: var(--color-muted); font-weight: 600; }

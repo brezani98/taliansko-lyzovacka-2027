@@ -22,7 +22,6 @@ export const trip = {
 
 export const sources = {
   vignette: 'https://shop.asfinag.at/',
-  tolls: 'https://help.asfinag.at/en/vignette-and-section-tolls/vignette/',
   slovakia: 'https://eznamka.sk/',
   rules: 'https://www.turismofvg.it/en/mountain365/winter-fare/skiers-code-of-conduct?LangSetCMS=en',
   insurance: 'https://www.turismofvg.it/en/mountain365/rates/winter-skipass-conventions/ski-insurance?LangSetCMS=en',

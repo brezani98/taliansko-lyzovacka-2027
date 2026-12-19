@@ -31,7 +31,7 @@ const destinations = [
 ];
 
 const pages = {
-  home: ['', 'Úvod'], info: ['informacie', 'Informácie'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
+  home: ['', 'Úvod'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
   skipasses: ['skipasy', 'Skipasy'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
   packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
   expenses: ['vyuctovanie', 'Vyúčtovanie'],
@@ -72,7 +72,7 @@ const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , nam
 }).join('')}</ol>`;
 const note = (body) => `<p class="note">${body}</p>`;
 const labels = ['dní', 'hodín', 'minút', 'sekúnd'];
-const navIcons = { info: 'info', program: 'calendar', skipasses: 'ticket', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map', expenses: 'receipt' };
+const navIcons = { program: 'calendar', skipasses: 'ticket', stay: 'house', food: 'food', weather: 'cloud', packing: 'checklist', map: 'map', expenses: 'receipt' };
 const quickLinks = ['packing', 'map', 'stay', 'food'];
 const departureDate = new Date(trip.departure);
 const departureTime = new Intl.DateTimeFormat('sk-SK', {
@@ -87,7 +87,7 @@ const home = () => `
         <svg class="home-sun" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 57 29 76 12 70 36 96 33 76 50 96 67 70 64 76 88 57 71 50 96 43 71 24 88 30 64 4 67 24 50 4 33 30 36 24 12 43 29Z"></path><circle cx="50" cy="50" r="13"></circle></svg>
         <h1 id="hero-title">Lyžovačka<br>v Taliansku</h1>
         <p class="home-date"><strong>${trip.dates}</strong><span>Sella Nevea, Tarvisio, Cave del Predil.</span></p>
-        <div class="actions">${action('home', 'info', icon('info') + ' Informácie')}${action('home', 'program', icon('calendar') + ' Program', true)}</div>
+        <div class="actions">${action('home', 'program', icon('calendar') + ' Program')}</div>
       </div>
       <div class="home-visual">
         <svg class="home-edge" viewBox="0 0 32 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H12C30 72 2 122 13 198S29 323 10 400H0Z"></path></svg>
@@ -107,16 +107,6 @@ const home = () => `
     <h2 id="overview-title">Rýchly prístup</h2>
     <div class="quick-links">${quickLinks.map((key) => `<a href="${hrefFor('home', key)}"><span class="tile-icon">${icon(navIcons[key])}</span><strong>${pages[key][1]}</strong>${icon('arrow')}</a>`).join('')}</div>
   </section>`;
-const info = () => `${intro('Informácie', 'info')}
-  ${section('Termín a cieľ', `<dl class="facts"><div><dt>Pobyt</dt><dd>${trip.dates}</dd></div><div><dt>Ubytovanie</dt><dd>${local('../ubytovanie/', 'Julian Alps Apartment · Cave del Predil')}</dd></div></dl>`, 'termin')}
-  ${section('Cesta autom', `<div class="actions">${local('../mapa/#navigacia', `${icon('navigation')} Navigácia`, 'button')}</div>`, 'cesta')}
-  ${section('Čo vybaviť vopred', `<ul class="prose-list">
-    <li>${external(sources.vignette, 'Rakúska diaľničná známka')}. Desaťdňová od 5. 2. pokryje aj návrat 12. 2. Skontroluj EČV a platnosť. ${external(sources.tolls, 'Pravidlá')}</li>
-    <li>${external(sources.slovakia, 'Slovenská elektronická známka')} podľa zvolenej trasy.</li>
-    <li>Cestovné poistenie so zimnými športmi. Na talianskych zjazdovkách platí povinnosť mať poistenie zodpovednosti a vhodnú prilbu. ${external(sources.rules, 'Pravidlá na svahu')}</li>
-    <li>${text('span', 'Zimná výbava auta, reťaze a miesto na výstroj.')}</li>
-  </ul><div class="actions">${action('info', 'packing', 'Balenie a úlohy', true)}</div>`, '')}`;
-
 function stayPhoto(key) {
   const photo = trip.stay.photos[key];
   return photo ? photograph('../', photo) : '';
@@ -468,7 +458,7 @@ const expenses = () => `${intro('Vyúčtovanie', 'receipt')}
     </section>
   </div>`;
 
-const content = { home, info, stay, program, skipasses, food, weather, packing: packingPage, account, map, expenses };
+const content = { home, stay, program, skipasses, food, weather, packing: packingPage, account, map, expenses };
 
 const snowflakes = Array.from({ length: 12 }, (_, index) => {
   const left = [4, 12, 21, 29, 38, 47, 56, 65, 73, 82, 91, 98][index];
@@ -479,7 +469,7 @@ const snowflakes = Array.from({ length: 12 }, (_, index) => {
 function template(key) {
   const root = hrefFor(key, 'home');
   const primary = ['program', 'skipasses', 'stay', 'food', 'weather', 'map'];
-  const secondary = ['info', 'packing', 'expenses'];
+  const secondary = ['packing', 'expenses'];
   const navLink = (name, withIcon = true) => `<a href="${hrefFor(key, name)}"${key === name ? ' aria-current="page"' : ''}>${withIcon ? icon(navIcons[name]) : ''}${pages[name][1]}</a>`;
   const title = key === 'home' ? 'Taliansko 2027 · Lyžovačka v Julských Alpách' : `${pages[key][1]} · Taliansko 2027`;
   return `<!doctype html>
