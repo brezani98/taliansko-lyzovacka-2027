@@ -239,7 +239,7 @@ body[data-page="stay"] .intro-card { background: linear-gradient(110deg, var(--i
 body[data-page="food"] .intro-card, body[data-page="packing"] .intro-card { background: var(--frost); }
 .content-section { margin-bottom: clamp(27px, 4vw, 50px); }
 .content-section > h2 { margin-bottom: 14px; }
-.columns, .stay-rooms, .stay-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); }
+.columns, .stay-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); }
 .panel, .piste-card, .camera-card {
   min-width: 0;
   border: 1px solid var(--color-rule-2);
@@ -297,12 +297,12 @@ body[data-page="food"] .intro-card, body[data-page="packing"] .intro-card { back
 .stay-facts dt { color: var(--color-muted); font-weight: 600; }
 .stay-facts dd { margin: 4px 0; color: var(--color-ink); font-family: var(--font-display); font-size: clamp(1.42rem, 3.4vw, 2.85rem); font-weight: 650; line-height: 1; }
 .stay-facts small { color: var(--color-muted); font-size: .85rem; line-height: 1.25; }
-.stay-rooms, .stay-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.stay-gallery .photo { border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-well); }
-.stay-gallery .photo a { display: block; }
-.stay-gallery .photo a:focus-visible { outline: 2px solid var(--color-accent-hi); outline-offset: -3px; }
-.stay-gallery .photo img { display: block; height: auto; aspect-ratio: 4 / 3; object-position: center 37%; }
-.stay-gallery figcaption { padding: .6rem .75rem; font-weight: 600; }
+.stay-rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.stay-rooms, .stay-feature) .panel { display: flex; flex-direction: column; }
+body[data-page="stay"] .photo { width: 100%; margin-top: auto; border-radius: var(--radius-inner); }
+body[data-page="stay"] .photo a { display: block; }
+body[data-page="stay"] .photo:focus-within { outline: 2px solid var(--color-accent-hi); outline-offset: 3px; }
+body[data-page="stay"] .photo img { display: block; height: auto; aspect-ratio: 4 / 3; object-position: center 37%; }
 
 .schedule, .meal-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); margin: 0; padding: 0; list-style: none; }
 .schedule li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: clamp(14px, 2vw, 20px); border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-well); }
@@ -538,7 +538,6 @@ html[data-snow="off"] .snowflakes { display: none; }
   .intro-card.with-photo .photo { min-height: 0; height: 110px; border-radius: 18px; }
   .intro-symbol { width: clamp(42px, 12vw, 62px); align-self: start; margin-top: 5px; }
   .columns, .stay-rooms, .schedule, .map-sidebar { grid-template-columns: minmax(0, 1fr); }
-  .stay-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stay-facts { gap: 6px; }
   .stay-facts > div { padding: 11px 8px; }
   .stay-facts dt { font-size: .84rem; }
@@ -713,7 +712,7 @@ html[data-theme="dark"] .home-copy .button:not(.button-secondary) { color: #1443
   .map-canvas .leaflet-popup-content-wrapper { animation: trip-fade var(--motion-menu) var(--motion-ease); }
 
   @supports (animation-timeline: view()) {
-    :is(.stay-gallery .photo, .schedule > li, .meal-days .meal-day):not(:focus-within) {
+    :is(body[data-page="stay"] .photo, .schedule > li, .meal-days .meal-day):not(:focus-within) {
       --motion-offset: 7px;
       --motion-start-opacity: .84;
       animation: trip-arrive auto linear both;

@@ -8,17 +8,15 @@ export const trip = {
     latitude: 46.4439468,
     longitude: 13.5729148,
     map: 'https://maps.app.goo.gl/bes7eHENCKLuN2hP6',
-    photos: [
-      { file: 'ubytovanie-terasa.jpg', caption: 'Terasa', alt: 'Vonkajšie sedenie a gril s výhľadom na hory', width: 1536, height: 2048 },
-      { file: 'ubytovanie-kuchyna.jpg', caption: 'Kuchyňa', alt: 'Kuchynská linka a jedálenský stôl pri okne', width: 2048, height: 1536 },
-      { file: 'ubytovanie-obyvacka.jpg', caption: 'Obývačka', alt: 'Sedačka, televízor a drevená mapa sveta na stene', width: 2048, height: 1536 },
-      { file: 'ubytovanie-kupelna-1.jpg', caption: 'Kúpeľňa č. 1', alt: 'Umývadlo, sprchovací kút a drevené police', width: 2048, height: 1536 },
-      { file: 'ubytovanie-spalna-1.jpg', caption: 'Spálňa č. 1', alt: 'Dve postele, zelená stena a stôl pri okne', width: 2048, height: 1536 },
-      { file: 'ubytovanie-spalna-2.jpg', caption: 'Spálňa č. 2', alt: 'Dve postele v izbe so svetlými závesmi', width: 2048, height: 1536 },
-    ],
+    photos: {
+      bedroomOne: { file: 'ubytovanie-spalna-1.jpg', label: 'Spálňa č. 1', alt: 'Dve postele, zelená stena a stôl pri okne', width: 2048, height: 1536 },
+      bedroomTwo: { file: 'ubytovanie-spalna-2.jpg', label: 'Spálňa č. 2', alt: 'Dve postele v izbe so svetlými závesmi', width: 2048, height: 1536 },
+      livingRoom: { file: 'ubytovanie-obyvacka.jpg', label: 'Obývačka', alt: 'Sedačka, televízor a drevená mapa sveta na stene', width: 2048, height: 1536 },
+      kitchen: { file: 'ubytovanie-kuchyna.jpg', label: 'Kuchyňa', alt: 'Kuchynská linka a jedálenský stôl pri okne', width: 2048, height: 1536 },
+      bathroom: { file: 'ubytovanie-kupelna-1.jpg', label: 'Kúpeľňa č. 1', alt: 'Umývadlo, sprchovací kút a drevené police', width: 2048, height: 1536 },
+      terrace: { file: 'ubytovanie-terasa.jpg', label: 'Terasa', alt: 'Vonkajšie sedenie a gril s výhľadom na hory', width: 1536, height: 2048 },
+    },
   },
-  checkIn: '',
-  checkOut: '',
   parking: '',
 };
 
