@@ -297,6 +297,10 @@ body[data-page="food"] .intro-card, body[data-page="packing"] .intro-card { back
 .stay-facts small { color: var(--color-muted); font-size: .85rem; line-height: 1.25; }
 .stay-rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 :is(.stay-rooms, .stay-feature) .panel { display: flex; flex-direction: column; }
+.stay-rooms > .panel:nth-child(1), .stay-feature > .panel:nth-child(2) { background: var(--ice); }
+.stay-rooms > .panel:nth-child(2), .stay-feature > .panel:nth-child(1) { background: var(--frost); }
+.stay-rooms > .panel:nth-child(3) { background: var(--color-coral, #ffdbd6); }
+body[data-page="stay"] #izby { margin-bottom: var(--gap-columns); }
 .stay-amenities { display: grid; align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .stay-amenities li { display: flex; align-items: flex-start; gap: 8px; }
 .stay-amenities .icon { width: 19px; height: 19px; margin-top: .13em; color: var(--color-accent-hi); }
@@ -304,6 +308,11 @@ body[data-page="food"] .intro-card, body[data-page="packing"] .intro-card { back
 .stay-feature .stay-amenities { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
 .stay-shared .stay-amenities { grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); }
 .stay-shared li { padding: .65rem .75rem; border: 1px solid var(--color-rule-2); border-radius: var(--radius-inner); background: var(--color-well); }
+@media (max-width: 44rem) {
+  .stay-shared .stay-amenities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stay-shared li { gap: 6px; padding: 8px; font-size: .9rem; }
+  .stay-shared li span { min-width: 0; overflow-wrap: anywhere; }
+}
 body[data-page="stay"] .photo { width: 100%; margin-top: auto; border-radius: var(--radius-inner); }
 body[data-page="stay"] .photo img { display: block; height: auto; aspect-ratio: 4 / 3; object-position: center 37%; }
 

@@ -142,7 +142,7 @@ const stay = () => `${intro(trip.stay.name, 'house', local('../mapa/#navigacia',
       ['bed', 'Prístelka (200 × 80 cm)', 2],
       ['tv', 'TV s Disney+ a O2 TV'],
     ]],
-  ].map(([photo, title, items]) => panel(title, stayAmenities(items) + stayPhoto(photo))).join('')}</div>`, 'izby')}
+  ].map(([photo, title, items]) => panel(title, stayAmenities(items) + stayPhoto(photo))).join('')}</div>`, 'izby', true)}
   ${section('Kuchyňa a kúpeľňa', `<div class="columns stay-feature">
     ${panel('Kuchyňa', stayAmenities([
       ['fridge', 'Chladnička'],
@@ -160,7 +160,7 @@ const stay = () => `${intro(trip.stay.name, 'house', local('../mapa/#navigacia',
       ['soap', 'Toaletné potreby'],
       ['hairdryer', 'Fén'],
     ]) + stayPhoto('bathroom'))}
-  </div>`, 'kuchyna-kupelna')}
+  </div>`, 'kuchyna-kupelna', true)}
   ${section('Terasa', `<div class="panel columns">${stayAmenities([
     ['grill', 'Gril'], ['table', 'Sedenie pre 10 až 12 ľudí'],
   ])}${stayPhoto('terrace')}</div>`, 'terasa')}`;
@@ -482,7 +482,7 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'stay' ? '20261219-stay-header' : assetVersion}">
+  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'stay' ? '20261219-stay-room-colors' : assetVersion}">
   <script type="module" src="${root}assets/site.mjs?v=${assetVersion}"></script>
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">
