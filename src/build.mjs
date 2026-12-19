@@ -16,7 +16,7 @@ const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https:/
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
 const assetVersion = '20261219-stay-equipment';
-const stayAssetVersion = '20261219-stay-summary';
+const stayAssetVersion = '20261219-stay-photo-preview';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -41,14 +41,15 @@ const hrefFor = (from, to) => `${from === 'home' ? './' : '../'}${pages[to][0] ?
 const action = (from, to, label, secondary = false) => local(hrefFor(from, to), label, `button${secondary ? ' button-secondary' : ''}`);
 const guidePhoto = (file, alt) => ({ file: `${file}.webp`, width: 900, height: 600, alt });
 const foodPhoto = guidePhoto('strava', 'Cestoviny, pečivo a syr na stole');
-function photograph(root, { file, alt, width, height }, priority = false) {
+function photograph(root, { file, alt, width, height }, priority = false, preview = false) {
   const src = `${root}assets/${escape(file)}?v=${assetVersion}`;
-  return `<figure class="photo"><img src="${src}" width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></figure>`;
+  const image = `<img src="${src}" width="${width}" height="${height}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+  return `<figure class="photo">${preview ? `<a href="${src}" data-stay-photo aria-label="${escape(`Zväčšiť fotografiu: ${alt}`)}">${image}</a>` : image}</figure>`;
 }
 const intro = (title, visual, actions = '', subtitle = '') => `<header class="page-intro container"><div class="intro-card${typeof visual === 'object' ? ' with-photo' : ''}"><div class="intro-copy"><h1>${title}</h1>${subtitle ? `<p class="lead">${subtitle}</p>` : ''}${actions ? `<div class="actions">${actions}</div>` : ''}</div>${typeof visual === 'object' ? photograph('../', visual, true) : `<span class="intro-symbol">${icon(visual)}</span>`}</div></header>`;
 const section = (title, body, id = '', hideTitle = false) => `<section class="container content-section"${id ? ` id="${id}"` : ''}><h2${hideTitle ? ' class="visually-hidden"' : ''}>${title}</h2>${body}</section>`;
 const text = (tag, body, css = '') => `<${tag}${css ? ` class="${css}"` : ''}>${escape(body)}</${tag}>`;
-const panel = (title, content) => `<article class="panel"><h3>${title}</h3>${content}</article>`;
+const panel = (title, content, id = '') => `<article class="panel"${id ? ` id="${id}"` : ''}><h3>${title}</h3>${content}</article>`;
 const longDay = new Intl.DateTimeFormat('sk-SK', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const formattedDay = (date) => longDay.format(new Date(date));
 const programDays = [
@@ -110,7 +111,7 @@ const home = () => `
   </section>`;
 function stayPhoto(key) {
   const photo = trip.stay.photos[key];
-  return photo ? photograph('../', photo) : '';
+  return photo ? photograph('../', photo, false, true) : '';
 }
 
 function stayAmenities(items) {
@@ -144,8 +145,9 @@ const stay = () => `<div class="container stay-summary">
       ['dice', 'Spoločenské hry'],
     ]],
   ].map(([photo, title, items]) => panel(title, stayAmenities(items) + stayPhoto(photo))).join('')}</div>`, 'izby', true)}
-  ${section('Kuchyňa a kúpeľne', `<div class="columns stay-feature">
+  ${section('Kuchyňa, kúpeľne a terasa', `<div class="columns stay-feature">
     ${panel('Kuchyňa', stayAmenities([
+      ['food', 'Riad, poháre a kuchynské náčinie'],
       ['fridge', 'Chladnička'],
       ['microwave', 'Mikrovlnka'],
       ['dishwasher', 'Umývačka'],
@@ -167,10 +169,18 @@ const stay = () => `<div class="container stay-summary">
       ['boot', 'Sušiak na lyžiarky'],
       ['toilet', 'Záchod'],
     ]) + note('Bez fotografie'))}
+    ${panel('Terasa', stayAmenities([
+      ['grill', 'Gril'],
+      ['table', 'Sedenie pre 10 až 12 ľudí'],
+    ]) + stayPhoto('terrace'), 'terasa')}
   </div>`, 'kuchyna-kupelna', true)}
-  ${section('Terasa', `<div class="panel columns">${stayAmenities([
-    ['grill', 'Gril'], ['table', 'Sedenie pre 10 až 12 ľudí'],
-  ])}${stayPhoto('terrace')}</div>`, 'terasa')}`;
+  <dialog class="stay-photo-dialog" aria-label="Náhľad fotografie">
+    <div class="stay-photo-toolbar">
+      <button type="button" class="button button-secondary" data-photo-zoom>Priblížiť</button>
+      <button type="button" class="button button-secondary" data-photo-close autofocus>${icon('close')} Zavrieť</button>
+    </div>
+    <div class="stay-photo-view" tabindex="0" aria-label="Fotografia"><img alt=""></div>
+  </dialog>`;
 
 const program = () => `${intro('Program', 'calendar', '', trip.dates)}
   ${section('Plán po dňoch', text('p', 'Poradie lyžiarskych dní závisí od počasia a prevádzky lanoviek.', 'schedule-note') + rowDays(days), '', true)}`;
@@ -494,6 +504,7 @@ function template(key) {
   <title>${title}</title>
   <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'stay' ? stayAssetVersion : assetVersion}">
   <script type="module" src="${root}assets/site.mjs?v=${key === 'stay' ? stayAssetVersion : assetVersion}"></script>
+  ${key === 'stay' ? `<script type="module" src="${root}assets/stay-photos.mjs?v=${stayAssetVersion}"></script>` : ''}
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">
   <a class="skip-link" href="#obsah">Preskočiť na obsah</a>

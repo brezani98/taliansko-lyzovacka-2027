@@ -302,9 +302,9 @@ body[data-page="food"] .intro-card, body[data-page="packing"] .intro-card { back
 .stay-rooms > .panel:nth-child(1), .stay-feature > .panel:nth-child(2) { background: var(--ice); }
 .stay-rooms > .panel:nth-child(2), .stay-feature > .panel:nth-child(1) { background: var(--frost); }
 .stay-rooms > .panel:nth-child(3), .stay-feature > .panel:nth-child(3) { background: var(--color-coral, #ffdbd6); }
-@media (min-width: 48rem) {
-  .stay-feature { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+.stay-feature > .panel:nth-child(4) { background: var(--mist); }
+:is(.stay-rooms, .stay-feature) .panel > h3 { font-size: clamp(1.43rem, 2.1vw, 1.8rem); line-height: 1.15; }
+body[data-page="stay"] .content-section > h2:not(.visually-hidden) { font-size: clamp(1.7rem, 2.6vw, 2.2rem); }
 body[data-page="stay"] #izby { margin-bottom: var(--gap-columns); }
 .stay-amenities { display: grid; align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .stay-amenities li { display: flex; align-items: flex-start; gap: 8px; }
@@ -320,6 +320,27 @@ body[data-page="stay"] #izby { margin-bottom: var(--gap-columns); }
 }
 body[data-page="stay"] .photo { width: 100%; margin-top: auto; border-radius: var(--radius-inner); }
 body[data-page="stay"] .photo img { display: block; height: auto; aspect-ratio: 4 / 3; object-position: center 37%; }
+.photo [data-stay-photo] { display: block; cursor: zoom-in; }
+.photo:focus-within { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.stay-photo-dialog {
+  box-sizing: border-box;
+  width: min(96vw, 1400px);
+  height: 94dvh;
+  max-width: none;
+  max-height: none;
+  padding: 8px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-inner);
+  background: var(--color-well);
+}
+.stay-photo-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+.stay-photo-dialog::backdrop { background: rgb(10 22 21 / 78%); }
+.stay-photo-toolbar { display: flex; justify-content: flex-end; gap: 8px; }
+.stay-photo-view { display: flex; min-width: 0; min-height: 0; overflow: auto; border-radius: 8px; background: #101918; }
+.stay-photo-view:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.stay-photo-view img { flex: none; display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; }
+.stay-photo-view[data-zoomed] img { max-width: none; max-height: none; }
+body:has(.stay-photo-dialog[open]) { overflow: hidden; }
 
 .schedule, .meal-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); margin: 0; padding: 0; list-style: none; }
 .schedule li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: clamp(14px, 2vw, 20px); border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-well); }
