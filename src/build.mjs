@@ -53,7 +53,7 @@ const panel = (title, content, id = '') => `<article class="panel"${id ? ` id="$
 const longDay = new Intl.DateTimeFormat('sk-SK', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const formattedDay = (date) => longDay.format(new Date(date));
 const programDays = [
-  { type: 'travel', symbol: 'car', link: ['../mapa/#navigacia', 'Navigácia'] },
+  { type: 'travel', symbol: 'car', navigation: true },
   { type: 'sella', symbol: 'mountain', link: ['../mapa/#sella-nevea-mapa', 'Mapa zjazdoviek'] },
   { type: 'tarvisio', symbol: 'mountain', link: ['../mapa/#tarvisio-mapa', 'Mapa zjazdoviek'] },
   { type: 'rest', symbol: 'house' },
@@ -63,11 +63,14 @@ const programDays = [
   { type: 'travel', symbol: 'house' },
 ];
 const rowDays = (schedule) => `<ol class="schedule">${schedule.map(([date, , name, desc], index) => {
-  const { type, symbol, link } = programDays[index];
+  const { type, symbol, link, navigation } = programDays[index];
+  const action = navigation
+    ? destinationLink(destinations[0], `Navigácia ${icon('arrow')}`, 'schedule-link')
+    : link ? local(link[0], `${link[1]} ${icon('arrow')}`, 'schedule-link') : '';
   return `<li data-day-type="${type}">
     <div class="schedule-card-top"><time datetime="${date}">${formattedDay(date)}</time><span class="tile-icon">${icon(symbol)}</span></div>
     <div class="schedule-entry">${text('h3', name)}${desc ? text('p', desc) : ''}
-      ${link ? local(link[0], `${link[1]} ${icon('arrow')}`, 'schedule-link') : ''}
+      ${action}
     </div>
   </li>`;
 }).join('')}</ol>`;
@@ -502,7 +505,7 @@ function template(key) {
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
   <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
-  <script type="module" src="${root}assets/site.mjs?v=${key === 'stay' ? stayAssetVersion : assetVersion}"></script>
+  <script type="module" src="${root}assets/site.mjs?v=${key === 'program' ? '20261219-program-navigation' : key === 'stay' ? stayAssetVersion : assetVersion}"></script>
   ${key === 'stay' ? `<script type="module" src="${root}assets/stay-photos.mjs?v=${stayAssetVersion}"></script>` : ''}
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">

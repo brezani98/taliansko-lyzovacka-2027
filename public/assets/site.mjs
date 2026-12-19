@@ -250,7 +250,7 @@ appearanceControls();
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
-if ($('body[data-page="stay"] [data-destination]')) {
+if ($('body:is([data-page="stay"], [data-page="program"]) [data-destination]')) {
   import(`./map.mjs${new URL(import.meta.url).search}`).then(({ destinationLinks }) => destinationLinks());
 }
 if ($('[data-expense-page]')) import(`./expenses.mjs?v=${assetVersion}`).then(({ expensePage }) => {
