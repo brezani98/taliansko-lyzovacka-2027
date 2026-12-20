@@ -114,11 +114,11 @@ export function mobileDock() {
       }
       const option = button(labelOf(original), () => {
         const index = [...row.children].indexOf(option);
+        const groupIndex = [...content.querySelectorAll('.sheet-group')].indexOf(section);
         original.click();
         update();
         fill();
-        const section = [...content.querySelectorAll('.sheet-group')].find((item) => item.querySelector('h3').textContent === label);
-        section?.querySelector('.sheet-options')?.children[index]?.focus();
+        content.querySelectorAll('.sheet-group')[groupIndex]?.querySelector('.sheet-options')?.children[index]?.focus();
       }, null, 'sheet-option');
       option.setAttribute('aria-pressed', original.getAttribute('aria-pressed') ?? 'false');
       row.append(option);

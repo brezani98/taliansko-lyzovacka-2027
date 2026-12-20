@@ -45,8 +45,9 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
     return response.status === 204 ? null : response.json();
   }
   const password = 'Testovacie-heslo-2027';
-  const first = await endpoint('/accounts', { method: 'POST', data: { name: 'Miro', password }, status: 201 });
-  const second = await endpoint('/accounts', { method: 'POST', data: { name: 'Zuzka', password }, status: 201 });
+  await endpoint('/accounts', { method: 'POST', data: { name: 'Miro', password, confirmation: 'Iné heslo' }, status: 400 });
+  const first = await endpoint('/accounts', { method: 'POST', data: { name: 'Miro', password, confirmation: password }, status: 201 });
+  const second = await endpoint('/accounts', { method: 'POST', data: { name: 'Zuzka', password, confirmation: password }, status: 201 });
   const entered = await endpoint('/sessions', { method: 'POST', data: { name: 'MIRO', password } });
   assert.equal(entered.id, first.id);
   await endpoint('/sessions', { method: 'POST', data: { name: 'Miro', password: 'Zlé heslo' }, status: 401 });
@@ -179,4 +180,15 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
   const remaining = await endpoint('/expenses', { token: first.token });
   assert.ok(!remaining.expenses.some(({ id }) => id === expense.id));
   assert.deepEqual(calculateSettlement(remaining.expenses).transfers.length > 0, true);
+  const next = 'Nové-testovacie-heslo';
+  const change = { currentPassword: password, password: next, confirmation: next };
+  await endpoint('/me/change-password', { method: 'PUT', data: change, status: 401 });
+  await endpoint('/me/change-password', { method: 'PUT', token: first.token, data: { ...change, confirmation: password }, status: 400 });
+  await endpoint('/me/change-password', { method: 'PUT', token: first.token, data: { ...change, currentPassword: 'nesprávne' }, status: 401 });
+  const changed = await endpoint('/me/change-password', { method: 'PUT', token: first.token, data: change });
+  await endpoint('/me', { token: first.token, status: 401 });
+  await endpoint('/sessions', { method: 'POST', data: { name: 'Miro', password }, status: 401 });
+  assert.equal((await endpoint('/sessions', { method: 'POST', data: { name: 'Miro', password: next } })).id, first.id);
+  assert.equal((await endpoint('/me', { token: changed.token })).id, first.id);
+  assert.equal((await endpoint('/me', { token: second.token })).id, second.id);
 });

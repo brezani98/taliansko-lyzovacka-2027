@@ -1,6 +1,7 @@
 import { cameraTimeline } from './cameras.mjs?v=20261218-layout1';
 
-const measurement = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 1 });
+const locale = document.documentElement.lang === 'cs' ? 'cs-CZ' : document.documentElement.lang === 'en' ? 'en-GB' : 'sk-SK';
+const measurement = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
 const conditions = new Map([
   [0, ['Jasno', 'sun', '☀️']], [1, ['Prevažne jasno', 'sun', '🌤️']], [2, ['Polooblačno', 'cloud', '⛅']], [3, ['Zamračené', 'cloud', '☁️']],
@@ -13,7 +14,7 @@ const conditions = new Map([
   [95, ['Búrka', 'storm', '⛈️']], [96, ['Búrka s krúpami', 'storm', '⛈️']], [99, ['Búrka s krúpami', 'storm', '⛈️']],
 ]);
 
-const calendar = new Intl.DateTimeFormat('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'Europe/Rome' });
+const calendar = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'Europe/Rome' });
 const dateLabel = (day) => calendar.format(new Date(`${day}T12:00:00Z`));
 const element = (tag, text, css = '') => {
   const node = document.createElement(tag);

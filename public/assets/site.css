@@ -439,6 +439,42 @@ form > .button { justify-self: start; }
 input:not([type="checkbox"]), select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-well); color: var(--color-ink); font-size: 1rem; }
 textarea { resize: vertical; }
 .account-panel { width: min(100%, 520px); margin-inline: auto; gap: 16px; }
+.account-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
+  background: var(--color-paper-2);
+}
+.account-switch button {
+  flex: 1 1 0;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: 650;
+}
+.account-switch button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.settings-layout { display: grid; gap: 14px; max-width: 720px; margin-bottom: 24px; }
+.settings-panel { display: grid; gap: 12px; }
+.settings-panel form { display: grid; gap: 12px; }
+.settings-panel form > button, .settings-panel > a { justify-self: start; }
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-rule-2);
+  border-radius: 14px;
+  color: var(--color-ink);
+  background: var(--color-well);
+  text-align: left;
+}
+.setting-row .setting-switch { margin-left: auto; }
 [data-account-message] { margin: 0 auto 12px; }
 .packing-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
 .progress-wrap { display: grid; gap: 5px; width: 100%; padding: 10px 14px; border: 1px solid var(--color-rule-2); border-radius: var(--radius-inner); background: var(--color-well); }

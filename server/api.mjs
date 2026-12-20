@@ -105,6 +105,31 @@ function readPassword(value, create) {
   return value;
 }
 
+function confirmedPassword(data) {
+  const password = readPassword(data.password, true);
+  if (password !== data.confirmation) throw new RequestError(400, 'Heslá sa nezhodujú.');
+  return password;
+}
+
+async function changePassword(request, env) {
+  const { DB: db, PASSWORD_PEPPER: secret } = env;
+  if (!secret) throw new Error('Production password secret is missing.');
+  const account = await identify(request, db);
+  if (account.legacy) throw new RequestError(400, 'Najprv nastav meno a heslo konta.');
+  await limitAuth(request, db, env.SIGNUP_SALT, 'change-password', 20);
+  const data = await body(request);
+  const current = readPassword(data.currentPassword, false);
+  const password = confirmedPassword(data);
+  const stored = await db.prepare('SELECT password_hash FROM accounts WHERE id = ?').bind(account.id).first();
+  if (!await verifyPassword(current, stored?.password_hash, secret)) throw new RequestError(401, 'Súčasné heslo nesedí.');
+  const next = await makePassword(password, secret);
+  const result = await db.prepare('UPDATE accounts SET password_hash = ? WHERE id = ? AND password_hash = ?')
+    .bind(next, account.id, stored.password_hash).run();
+  if (!result.meta.changes) throw new RequestError(409, 'Heslo sa medzitým zmenilo. Prihlás sa znova.');
+  await db.prepare('DELETE FROM sessions WHERE account_id = ?').bind(account.id).run();
+  return issueSession(db, account.id, account.name);
+}
+
 async function issueSession(db, id, name) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
   await db.prepare('INSERT INTO sessions (token_hash, account_id, expires) VALUES (?, ?, ?)')
@@ -118,7 +143,7 @@ async function credentialAccount(request, env, mode) {
   await limitAuth(request, db, env.SIGNUP_SALT, mode, mode === 'login' ? 45 : 12);
   const data = await body(request);
   const key = username(data.name);
-  const password = readPassword(data.password, mode !== 'login');
+  const password = mode === 'login' ? readPassword(data.password, false) : confirmedPassword(data);
   const existing = await db.prepare('SELECT id, name, password_hash FROM accounts WHERE username = ?').bind(key).first();
   if (mode === 'login') {
     if (!await verifyPassword(password, existing?.password_hash, secret)) throw new RequestError(401, 'Meno alebo heslo nesedí.');
@@ -489,6 +514,7 @@ async function handle(request, env) {
     if (route === 'POST /api/accounts') return send(request, await credentialAccount(request, env, 'register'), 201);
     if (route === 'POST /api/sessions') return send(request, await credentialAccount(request, env, 'login'));
     if (route === 'PUT /api/me/password') return send(request, await credentialAccount(request, env, 'upgrade'));
+    if (route === 'PUT /api/me/change-password') return send(request, await changePassword(request, env));
     if (route === 'GET /api/me') {
       const { id, name, legacy } = await identify(request, db);
       return send(request, { id, name, legacy });

@@ -1,4 +1,7 @@
-const assetVersion = '20261219-mobile-glass';
+import { initializeLanguage } from './language.mjs?v=20261219-account-settings';
+
+initializeLanguage();
+const assetVersion = '20261219-account-settings';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -23,10 +26,26 @@ function message(element, value, error = false) {
   element.toggleAttribute('data-error', error);
 }
 
+function confirmFormPassword(form) {
+  const confirmation = form.elements.confirmation;
+  if (!confirmation || confirmation.disabled) return true;
+  const mismatch = { sk: 'Heslá sa nezhodujú.', cs: 'Hesla se neshodují.', en: 'Passwords do not match.' };
+  const validate = () => confirmation.setCustomValidity(
+    confirmation.value === form.elements.password.value ? '' : mismatch[document.documentElement.lang] || mismatch.sk,
+  );
+  validate();
+  if (!confirmation.checkValidity()) { confirmation.reportValidity(); return false; }
+  return true;
+}
+
+for (const form of document.querySelectorAll('form:has(input[name="confirmation"])')) {
+  form.addEventListener('input', () => form.elements.confirmation.setCustomValidity(''));
+}
+
 function appearanceControls() {
   const root = document.documentElement;
-  const themeButton = $('[data-theme-toggle]');
-  const snowButton = $('[data-snow-toggle]');
+  const themeButtons = [...document.querySelectorAll('[data-theme-toggle]')];
+  const snowButtons = [...document.querySelectorAll('[data-snow-toggle]')];
   const preference = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
   const store = (key, value) => { try { localStorage.setItem(key, value); } catch { /* The current page still reflects the chosen setting. */ } };
   const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
@@ -37,21 +56,21 @@ function appearanceControls() {
   const render = () => {
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
-    themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
+    themeButtons.forEach((button) => button.setAttribute('aria-pressed', String(theme === 'dark')));
     root.dataset.snow = snow;
-    snowButton.setAttribute('aria-pressed', String(snow === 'on'));
+    snowButtons.forEach((button) => button.setAttribute('aria-pressed', String(snow === 'on')));
   };
   render();
-  themeButton.addEventListener('click', () => {
+  themeButtons.forEach((themeButton) => themeButton.addEventListener('click', () => {
     theme = theme === 'dark' ? 'light' : 'dark';
     store('taliansko-2027-theme', theme);
     render();
-  });
-  snowButton.addEventListener('click', () => {
+  }));
+  snowButtons.forEach((snowButton) => snowButton.addEventListener('click', () => {
     snow = snow === 'on' ? 'off' : 'on';
     store('taliansko-2027-snow', snow);
     render();
-  });
+  }));
 }
 
 async function api(path, { method = 'GET', body, credential = token, headers = {}, keepalive = false } = {}) {
@@ -127,7 +146,7 @@ async function accountScreen(root) {
   const start = $('[data-account-start]', root);
   const current = $('[data-account-current]', root);
   const create = $('[data-create-account]', root);
-  const switchMode = $('[data-account-switch]', root);
+  const switchModes = [...root.querySelectorAll('[data-account-mode]')];
   const upgrade = $('[data-upgrade-account]', root);
 
   function show(account) {
@@ -146,23 +165,28 @@ async function accountScreen(root) {
     password.minLength = registering ? 8 : 1;
     password.autocomplete = registering ? 'new-password' : 'current-password';
     password.placeholder = registering ? 'Aspoň 8 znakov' : '';
+    const confirmation = create.elements.confirmation;
+    $('[data-account-confirm]', root).hidden = !registering;
+    confirmation.disabled = !registering;
+    confirmation.required = registering;
     $('[data-account-form-title]', start).textContent = registering
       ? 'Registrácia'
       : 'Prihlásenie';
     $('[data-account-submit]', create).textContent = registering ? 'Vytvoriť konto' : 'Prihlásiť sa';
-    switchMode.dataset.mode = mode;
-    switchMode.textContent = registering ? 'Už mám konto' : 'Vytvoriť konto';
+    switchModes.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.accountMode === mode)));
   }
 
   async function submit(event, path, method, success) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (!confirmFormPassword(form)) return;
     const buttons = [...root.querySelectorAll('form button')];
     buttons.forEach((button) => { button.disabled = true; });
     message(status, 'Otváram konto…');
     try {
-      const request = { name: form.elements.name.value, password: form.elements.password.value };
-      const endpoint = form.dataset.mode === 'register' ? '/accounts' : '/sessions';
+      const request = { name: form.elements.name.value, password: form.elements.password.value,
+        confirmation: form.elements.confirmation?.value };
+      const endpoint = path === '/me/password' ? path : form.dataset.mode === 'register' ? '/accounts' : '/sessions';
       const account = await api(endpoint, { method, body: request, credential: method === 'PUT' ? token : '' });
       saveToken(account.token);
       form.reset();
@@ -173,6 +197,7 @@ async function accountScreen(root) {
     finally { buttons.forEach((button) => { button.disabled = false; }); }
   }
 
+  setAccountMode('login');
   if (!apiBase) {
     start.hidden = false;
     start.querySelectorAll('input, button').forEach((control) => { control.disabled = true; });
@@ -180,7 +205,7 @@ async function accountScreen(root) {
     return;
   }
   create.addEventListener('submit', (event) => submit(event, '/accounts', 'POST', 'Konto je pripravené.'));
-  switchMode.addEventListener('click', () => setAccountMode(switchMode.dataset.mode === 'register' ? 'login' : 'register'));
+  switchModes.forEach((button) => button.addEventListener('click', () => setAccountMode(button.dataset.accountMode)));
   upgrade.addEventListener('submit', (event) => submit(event, '/me/password', 'PUT', 'Meno a heslo sú nastavené.'));
   $('[data-sign-out]', root).addEventListener('click', async () => {
     const credential = token;
@@ -203,16 +228,53 @@ async function accountScreen(root) {
       message(status, '');
     } else {
       await api('/health');
-      setAccountMode('register');
+      setAccountMode('login');
       show(null);
       message(status, '');
     }
   } catch (error) {
     if (error.status === 401) saveToken('');
-    setAccountMode('register');
+    setAccountMode('login');
     show(null);
     message(status, error.message, true);
   }
+}
+
+async function settingsScreen(root) {
+  const status = $('[data-settings-status]', root);
+  const login = $('[data-settings-login]', root);
+  const form = $('[data-change-password]', root);
+  if (!token) { login.hidden = false; return; }
+  try {
+    const account = await api('/me');
+    if (account.legacy) {
+      message(status, 'Najprv nastav meno a heslo v konte.');
+      login.textContent = 'Otvoriť konto';
+      login.hidden = false;
+    } else {
+      form.hidden = false;
+    }
+  } catch (error) {
+    message(status, error.message, true);
+    login.hidden = false;
+  }
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!confirmFormPassword(form)) return;
+    const submit = $('button[type="submit"]', form);
+    submit.disabled = true;
+    message(status, 'Mením heslo…');
+    try {
+      const { currentPassword, password, confirmation } = form.elements;
+      const account = await api('/me/change-password', { method: 'PUT', body: {
+        currentPassword: currentPassword.value, password: password.value, confirmation: confirmation.value,
+      } });
+      saveToken(account.token);
+      form.reset();
+      message(status, 'Heslo bolo zmenené. Ostatné prihlásenia boli ukončené.');
+    } catch (error) { message(status, error.message, true); }
+    finally { submit.disabled = false; }
+  });
 }
 
 
@@ -324,6 +386,7 @@ if ($('[data-skipass-picker]')) {
 }
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
+if ($('[data-settings]')) settingsScreen($('[data-settings]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('body:is([data-page="stay"], [data-page="program"]) [data-destination]')) {
   import(`./map.mjs${new URL(import.meta.url).search}`).then(({ destinationLinks }) => destinationLinks());

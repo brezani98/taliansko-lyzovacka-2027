@@ -99,7 +99,7 @@ export function expensePage(root, { api, token, message }) {
   function updateChoices() {
     participants.value = JSON.stringify([...selected]);
     for (const button of choices.children) {
-      button.setAttribute('aria-pressed', String(selected.has(button.textContent)));
+      button.setAttribute('aria-pressed', String(selected.has(button.dataset.participant)));
     }
   }
 
@@ -115,14 +115,23 @@ export function expensePage(root, { api, token, message }) {
     find('[data-expense-planned]').hidden = entry?.state !== 'planned';
     find('[data-expense-editor-title]').textContent = entry ? 'Upraviť výdavok' : 'Pridať výdavok';
     const options = [...new Set([...users, viewer, entry?.payer, ...(entry?.participants ?? [])].filter(Boolean))];
-    payer.replaceChildren(...options.map((name) => Object.assign(document.createElement('option'), { value: name, textContent: name })));
+    payer.replaceChildren(...options.map((name) => {
+      const option = Object.assign(document.createElement('option'), { value: name, textContent: name });
+      option.setAttribute('translate', 'no');
+      return option;
+    }));
     payer.value = entry?.payer ?? viewer;
     selected = new Set(entry?.participants ?? [viewer].filter(Boolean));
-    choices.replaceChildren(...options.map((name) => action(name, 'button button-secondary', () => {
+    choices.replaceChildren(...options.map((name) => {
+      const choice = action(name, 'button button-secondary', () => {
       if (selected.has(name)) selected.delete(name);
       else if (selected.size < 30) selected.add(name);
       updateChoices();
-    })));
+      });
+      choice.dataset.participant = name;
+      choice.setAttribute('translate', 'no');
+      return choice;
+    }));
     updateChoices();
     receiptName.textContent = entry?.hasReceipt ? 'Účtenka je priložená.' : '';
     removeReceipt.hidden = !entry?.hasReceipt;

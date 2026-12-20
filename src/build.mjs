@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-mobile-glass';
+const assetVersion = '20261219-account-settings';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
@@ -38,6 +38,7 @@ const pages = {
   home: ['', 'Úvod'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
   skipasses: ['skipasy', 'Skipasy'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
   packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
+  settings: ['nastavenia', 'Nastavenia'],
   expenses: ['vyuctovanie', 'Vyúčtovanie'], expenseNew: ['vyuctovanie/pridat', 'Pridať výdavok'],
 };
 const hrefFor = (from, to) => `${from === 'home' ? './' : '../'.repeat(pages[from][0].split('/').length)}${pages[to][0] ? `${pages[to][0]}/` : ''}`;
@@ -362,21 +363,54 @@ const packingPage = () => `${intro('Balenie a úlohy', 'checklist')}
   </section>
   ${shoppingList()}`;
 
-const accountFields = (create) => `<label>Meno alebo prezývka<input name="name" minlength="2" maxlength="32" autocomplete="username" required></label><label>Heslo<input name="password" type="password" ${create ? 'minlength="8" ' : ''}maxlength="128" autocomplete="${create ? 'new-password' : 'current-password'}" required${create ? ' placeholder="Aspoň 8 znakov"' : ''}></label>`;
+const confirmationField = () => '<label>Zopakuj heslo<input name="confirmation" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>';
+const accountFields = (create) => `<label>Meno alebo prezývka<input name="name" minlength="2" maxlength="32" autocomplete="username" required></label><label>Heslo<input name="password" type="password" ${create ? 'minlength="8" ' : ''}maxlength="128" autocomplete="${create ? 'new-password' : 'current-password'}" required></label>${create ? confirmationField() : ''}`;
 const account = () => `${intro('Konto', 'profile')}
   <div class="container content-section" data-account>
     <p class="note" data-account-message role="status">Načítavam konto…</p>
     <section class="panel account-panel" data-account-start hidden>
-      <h2 data-account-form-title>Registrácia</h2>
-      <form data-create-account>${accountFields(true)}<button class="button" type="submit" data-account-submit>Vytvoriť konto</button></form>
-      <button class="plain-button" data-account-switch type="button" data-mode="register">Už mám konto</button>
+      <div class="account-switch" role="group" aria-label="Spôsob prístupu">
+        <button type="button" data-account-mode="login" aria-pressed="true">Prihlásenie</button>
+        <button type="button" data-account-mode="register" aria-pressed="false">Registrácia</button>
+      </div>
+      <h2 class="visually-hidden" data-account-form-title>Prihlásenie</h2>
+      <form data-create-account><label>Meno alebo prezývka<input name="name" minlength="2" maxlength="32" autocomplete="username" required></label>
+        <label>Heslo<input name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+        <div data-account-confirm hidden>${confirmationField()}</div>
+        <button class="button" type="submit" data-account-submit>Prihlásiť sa</button>
+      </form>
     </section>
     <section class="panel account-panel" data-account-current hidden>
       <h2 data-account-name></h2>
       <form data-upgrade-account hidden><p>Po nastavení hesla zostane zoznam v konte.</p>${accountFields(true)}<button class="button" type="submit">Nastaviť heslo</button></form>
-      <div class="actions">${action('account', 'packing', 'Balenie')}${action('account', 'expenses', 'Vyúčtovanie', true)}${local('../mapa/#skupina', 'Mapa skupiny', 'button button-secondary')}<button class="plain-button" data-sign-out type="button">Odhlásiť sa</button></div>
+      <div class="actions">${action('account', 'settings', 'Nastavenia')}${action('account', 'packing', 'Balenie', true)}${action('account', 'expenses', 'Vyúčtovanie', true)}${local('../mapa/#skupina', 'Mapa skupiny', 'button button-secondary')}<button class="plain-button" data-sign-out type="button">Odhlásiť sa</button></div>
     </section>
     <noscript><p>Na používanie konta povoľ JavaScript.</p></noscript>
+  </div>`;
+
+const settings = () => `${intro('Nastavenia', 'profile')}
+  <div class="container settings-layout" data-settings>
+    <section class="panel settings-panel"><h2>Vzhľad</h2>
+      <button class="setting-row" type="button" data-theme-toggle aria-pressed="false">${icon('moon')} Tmavý režim<span class="setting-switch" aria-hidden="true"></span></button>
+      <button class="setting-row" type="button" data-snow-toggle aria-pressed="true">${icon('snow')} Padajúci sneh<span class="setting-switch" aria-hidden="true"></span></button>
+    </section>
+    <section class="panel settings-panel"><h2>Jazyk</h2>
+      <div class="account-switch" role="group" aria-label="Jazyk">
+        <button type="button" data-language="sk" aria-pressed="true">Slovenčina</button>
+        <button type="button" data-language="cs" aria-pressed="false">Čeština</button>
+        <button type="button" data-language="en" aria-pressed="false">English</button>
+      </div>
+    </section>
+    <section class="panel settings-panel"><h2>Zmena hesla</h2>
+      <p data-settings-status role="status" class="note"></p>
+      <a class="button" data-settings-login href="../konto/" hidden>Prihlásiť sa</a>
+      <form data-change-password hidden>
+        <label>Súčasné heslo<input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <label>Nové heslo<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        ${confirmationField()}
+        <button class="button" type="submit">Zmeniť heslo</button>
+      </form>
+    </section>
   </div>`;
 
 function destinationLink({ name, coordinates }, label, style = '') {
@@ -619,7 +653,7 @@ const expenseNew = () => `${intro('Pridať výdavok', 'receipt')}
     </section>
   </div>`;
 
-const content = { home, stay, program, skipasses, food, weather, packing: packingPage, account, map, expenses, expenseNew };
+const content = { home, stay, program, skipasses, food, weather, packing: packingPage, account, settings, map, expenses, expenseNew };
 
 const snowflakes = Array.from({ length: 12 }, (_, index) => {
   const left = [4, 12, 21, 29, 38, 47, 56, 65, 73, 82, 91, 98][index];
@@ -654,17 +688,10 @@ function template(key) {
     <a class="brand" href="${root}" aria-label="Taliansko 2027, úvod"${key === 'home' ? ' aria-current="page"' : ''}><span class="brand-mark">${icon('mountain')}</span><span>Taliansko <strong>2027</strong></span></a>
     <nav class="desktop-nav" aria-label="Hlavná navigácia">${primary.map((name) => navLink(name)).join('')}<details class="nav-more" data-nav-menu${secondary.includes(key) ? ' data-active' : ''}><summary>Ďalšie ${icon('more')}</summary><div class="nav-dropdown">${secondary.map((name) => navLink(name, true)).join('')}</div></details></nav>
     <div class="header-actions">
-      <details class="profile-menu" data-nav-menu>
-        <summary class="icon-button account-link" aria-label="Profil"${key === 'account' ? ' data-active' : ''}>${icon('profile')}</summary>
-        <div class="nav-dropdown">
-          <a href="${hrefFor(key, 'account')}"${key === 'account' ? ' aria-current="page"' : ''}>${icon('profile')} Tvoje konto</a>
-          <button type="button" data-theme-toggle aria-pressed="false">${icon('moon')} Tmavý režim<span class="setting-switch" aria-hidden="true"></span></button>
-          <button type="button" data-snow-toggle aria-pressed="true">${icon('snow')} Padajúci sneh<span class="setting-switch" aria-hidden="true"></span></button>
-        </div>
-      </details>
+      <a class="icon-button account-link" href="${hrefFor(key, 'settings')}" aria-label="Profil a nastavenia"${key === 'settings' ? ' aria-current="page"' : ''}>${icon('profile')}</a>
       <details class="mobile-nav" data-nav-menu>
         <summary class="icon-button" aria-label="Menu">${icon('menu')}${icon('close')}</summary>
-        <nav class="nav-dropdown" aria-label="Hlavná navigácia"><ul>${[...primary, ...secondary].map((name) => `<li>${navLink(name, true)}</li>`).join('')}</ul></nav>
+        <nav class="nav-dropdown" aria-label="Hlavná navigácia"><ul>${[...primary, ...secondary].map((name) => `<li>${navLink(name, true)}</li>`).join('')}<li><a href="${hrefFor(key, 'settings')}">${icon('profile')} Nastavenia</a></li></ul></nav>
       </details>
     </div>
   </div></header>
