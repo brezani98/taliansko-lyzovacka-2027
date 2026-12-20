@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-stay-equipment';
+const assetVersion = '20261219-home-fit';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
