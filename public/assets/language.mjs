@@ -1,5 +1,7 @@
 // Slovak source strings, Czech and English translations.
 const rows = `
+Profil|Profil|Profile
+Späť na profil|Zpět na profil|Back to profile
 Prihlásenie je potrebné|Přihlášení je nutné|Sign-in required
 Na zobrazenie tejto stránky sa prihlás.|Pro zobrazení této stránky se přihlas.|Sign in to view this page.
 Overujem prihlásenie…|Ověřuji přihlášení…|Checking your session…

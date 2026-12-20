@@ -462,6 +462,10 @@ textarea { resize: vertical; }
 .settings-panel { display: grid; gap: 12px; }
 .settings-panel form { display: grid; gap: 12px; }
 .settings-panel form > button, .settings-panel > a { justify-self: start; }
+.profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.button-danger { background: #b42332; color: #fff; }
+.button-danger:hover { background: #941b29; color: #fff; }
+.button-danger:focus-visible { outline: 2px solid #e34b59; outline-offset: 3px; }
 .setting-row {
   display: flex;
   align-items: center;

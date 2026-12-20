@@ -1,7 +1,7 @@
-import { initializeLanguage } from './language.mjs?v=20261220-native-ui';
+import { initializeLanguage } from './language.mjs?v=20261220-profile-actions';
 
 initializeLanguage();
-const assetVersion = '20261220-native-ui';
+const assetVersion = '20261220-profile-actions';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -256,7 +256,8 @@ async function accountScreen(root) {
 async function settingsScreen(root) {
   const status = $('[data-settings-status]', root);
   const login = $('[data-settings-login]', root);
-  const form = $('[data-change-password]', root);
+  const actions = $('[data-profile-actions]', root);
+  const signOut = $('[data-profile-sign-out]', root);
   if (!token) { login.hidden = false; return; }
   try {
     const account = await api('/me');
@@ -264,10 +265,45 @@ async function settingsScreen(root) {
       message(status, 'Najprv nastav meno a heslo v konte.');
       login.textContent = 'Otvoriť konto';
       login.hidden = false;
-    } else {
-      form.hidden = false;
+      $('[data-profile-password]', root).hidden = true;
     }
+    actions.hidden = false;
   } catch (error) {
+    if (error.status === 401) saveToken('');
+    message(status, error.message, true);
+    login.hidden = false;
+  }
+  signOut.addEventListener('click', async () => {
+    const credential = token;
+    signOut.disabled = true;
+    saveToken('');
+    actions.hidden = true;
+    login.hidden = false;
+    message(status, 'Odhlásené.');
+    try { await api('/sessions', { method: 'DELETE', credential, keepalive: true }); }
+    catch { /* The browser no longer holds the session. */ }
+    finally { signOut.disabled = false; }
+  });
+}
+
+async function passwordScreen(root) {
+  const status = $('[data-settings-status]', root);
+  const login = $('[data-settings-login]', root);
+  const form = $('[data-change-password]', root);
+  const loginUrl = new URL(login.href);
+  loginUrl.searchParams.set('return', location.pathname + location.search);
+  login.href = loginUrl.href;
+  if (!token) { login.hidden = false; return; }
+  try {
+    const account = await api('/me');
+    if (account.legacy) {
+      message(status, 'Najprv nastav meno a heslo v konte.');
+      login.textContent = 'Otvoriť konto';
+      login.href = '../../konto/';
+      login.hidden = false;
+    } else form.hidden = false;
+  } catch (error) {
+    if (error.status === 401) saveToken('');
     message(status, error.message, true);
     login.hidden = false;
   }
@@ -400,6 +436,7 @@ if ($('[data-skipass-picker]')) {
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-settings]')) settingsScreen($('[data-settings]'));
+if ($('[data-password-page]')) passwordScreen($('[data-password-page]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('body:is([data-page="stay"], [data-page="program"]) [data-destination]')) {
   import(`./map.mjs${new URL(import.meta.url).search}`).then(({ destinationLinks }) => destinationLinks());

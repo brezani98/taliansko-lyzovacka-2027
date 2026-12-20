@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261220-native-ui';
+const assetVersion = '20261220-profile-actions';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
@@ -38,7 +38,7 @@ const pages = {
   home: ['', 'Úvod'], stay: ['ubytovanie', 'Ubytovanie'], program: ['program', 'Program'],
   skipasses: ['skipasy', 'Skipasy'], food: ['strava', 'Strava'], weather: ['pocasie', 'Počasie'],
   packing: ['balenie', 'Balenie a úlohy'], account: ['konto', 'Konto'], map: ['mapa', 'Mapa'],
-  settings: ['nastavenia', 'Nastavenia'],
+  settings: ['nastavenia', 'Profil'], password: ['nastavenia/heslo', 'Zmena hesla'],
   expenses: ['vyuctovanie', 'Vyúčtovanie'], expenseNew: ['vyuctovanie/pridat', 'Pridať výdavok'],
 };
 const hrefFor = (from, to) => `${from === 'home' ? './' : '../'.repeat(pages[from][0].split('/').length)}${pages[to][0] ? `${pages[to][0]}/` : ''}`;
@@ -383,12 +383,12 @@ const account = () => `${intro('Konto', 'profile')}
     <section class="panel account-panel" data-account-current hidden>
       <h2 data-account-name></h2>
       <form data-upgrade-account hidden><p>Po nastavení hesla zostane zoznam v konte.</p>${accountFields(true)}<button class="button" type="submit">Nastaviť heslo</button></form>
-      <div class="actions">${action('account', 'settings', 'Nastavenia')}${action('account', 'packing', 'Balenie', true)}${action('account', 'expenses', 'Vyúčtovanie', true)}${local('../mapa/#skupina', 'Mapa skupiny', 'button button-secondary')}<button class="plain-button" data-sign-out type="button">Odhlásiť sa</button></div>
+      <div class="actions">${action('account', 'settings', 'Profil')}${action('account', 'packing', 'Balenie', true)}${action('account', 'expenses', 'Vyúčtovanie', true)}${local('../mapa/#skupina', 'Mapa skupiny', 'button button-secondary')}<button class="plain-button" data-sign-out type="button">Odhlásiť sa</button></div>
     </section>
     <noscript><p>Na používanie konta povoľ JavaScript.</p></noscript>
   </div>`;
 
-const settings = () => `${intro('Nastavenia', 'profile')}
+const settings = () => `${intro('Profil', 'profile')}
   <div class="container settings-layout" data-settings>
     <section class="panel settings-panel"><h2>Vzhľad</h2>
       <button class="setting-row" type="button" data-theme-toggle aria-pressed="false">${icon('moon')} Tmavý režim<span class="setting-switch" aria-hidden="true"></span></button>
@@ -401,15 +401,28 @@ const settings = () => `${intro('Nastavenia', 'profile')}
         <button type="button" data-language="en" aria-pressed="false">English</button>
       </div>
     </section>
-    <section class="panel settings-panel"><h2>Zmena hesla</h2>
+    <section class="panel settings-panel"><h2>Konto</h2>
       <p data-settings-status role="status" class="note"></p>
       <a class="button" data-settings-login href="../konto/" hidden>Prihlásiť sa</a>
+      <div class="actions profile-actions" data-profile-actions hidden>
+        <a class="button" data-profile-password href="./heslo/">Zmeniť heslo</a>
+        <button class="button button-danger" data-profile-sign-out type="button">Odhlásiť sa</button>
+      </div>
+    </section>
+  </div>`;
+
+const password = () => `${intro('Zmena hesla', 'profile')}
+  <div class="container settings-layout" data-password-page>
+    <section class="panel settings-panel">
+      <p data-settings-status role="status" class="note"></p>
+      <a class="button" data-settings-login href="../../konto/" hidden>Prihlásiť sa</a>
       <form data-change-password hidden>
         <label>Súčasné heslo<input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required></label>
         <label>Nové heslo<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
         ${confirmationField()}
         <button class="button" type="submit">Zmeniť heslo</button>
       </form>
+      ${local('../', 'Späť na profil', 'button button-secondary')}
     </section>
   </div>`;
 
@@ -653,7 +666,7 @@ const expenseNew = () => `${intro('Pridať výdavok', 'receipt')}
     </section>
   </div>`;
 
-const content = { home, stay, program, skipasses, food, weather, packing: packingPage, account, settings, map, expenses, expenseNew };
+const content = { home, stay, program, skipasses, food, weather, packing: packingPage, account, settings, password, map, expenses, expenseNew };
 
 const snowflakes = Array.from({ length: 12 }, (_, index) => {
   const left = [4, 12, 21, 29, 38, 47, 56, 65, 73, 82, 91, 98][index];
@@ -688,10 +701,10 @@ function template(key) {
     <a class="brand" href="${root}" aria-label="Taliansko 2027, úvod"${key === 'home' ? ' aria-current="page"' : ''}><span class="brand-mark">${icon('mountain')}</span><span>Taliansko <strong>2027</strong></span></a>
     <nav class="desktop-nav" aria-label="Hlavná navigácia">${primary.map((name) => navLink(name)).join('')}<details class="nav-more" data-nav-menu${secondary.includes(key) ? ' data-active' : ''}><summary>Ďalšie ${icon('more')}</summary><div class="nav-dropdown">${secondary.map((name) => navLink(name, true)).join('')}</div></details></nav>
     <div class="header-actions">
-      <a class="icon-button account-link" href="${hrefFor(key, 'settings')}" aria-label="Profil a nastavenia"${key === 'settings' ? ' aria-current="page"' : ''}>${icon('profile')}</a>
+      <a class="icon-button account-link" href="${hrefFor(key, 'settings')}" aria-label="Profil"${['settings', 'password'].includes(key) ? ' aria-current="page"' : ''}>${icon('profile')}</a>
       <details class="mobile-nav" data-nav-menu>
         <summary class="icon-button" aria-label="Menu">${icon('menu')}${icon('close')}</summary>
-        <nav class="nav-dropdown" aria-label="Hlavná navigácia"><ul>${[...primary, ...secondary].map((name) => `<li>${navLink(name, true)}</li>`).join('')}<li><a href="${hrefFor(key, 'settings')}">${icon('profile')} Nastavenia</a></li></ul></nav>
+        <nav class="nav-dropdown" aria-label="Hlavná navigácia"><ul>${[...primary, ...secondary].map((name) => `<li>${navLink(name, true)}</li>`).join('')}</ul></nav>
       </details>
     </div>
   </div></header>
