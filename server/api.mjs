@@ -235,6 +235,7 @@ async function sharedContent(request, db) {
   const scopes = new URL(request.url).searchParams.get('scopes')?.split(',') ?? [];
   const selected = [...new Set(scopes)].filter((scope) => sharedScopes.has(scope)).slice(0, 12);
   if (!selected.length) return { entries: [] };
+  if (selected.some((scope) => scope.startsWith('packing-'))) await identify(request, db);
   const placeholders = selected.map(() => '?').join(',');
   const { results } = await db.prepare(`SELECT scope, shared_content.id, title, details, revision, name AS editor
     FROM shared_content JOIN accounts ON updated_by = accounts.id WHERE scope IN (${placeholders}) ORDER BY created_at, shared_content.id`)
@@ -413,7 +414,7 @@ async function removedGear(db) {
 }
 
 async function gearPlan(request, db) {
-  const account = await identify(request, db, request.method !== 'GET');
+  const account = await identify(request, db);
   const removed = await removedGear(db);
   if (request.method === 'GET') {
     const { results } = await db.prepare(`SELECT item, accounts.name, CAST(account_id = ? AS INTEGER) AS mine
@@ -452,7 +453,7 @@ async function gearPlan(request, db) {
 const shoppingDefaultIds = new Set(shoppingDefaults.map(({ id }) => id));
 
 async function shoppingPlan(request, db) {
-  const account = await identify(request, db, request.method !== 'GET');
+  const account = await identify(request, db);
   if (request.method === 'GET') {
     const { results: added } = await db.prepare(`SELECT id, group_id AS "group", title, quantity, cents
       FROM shopping_items ORDER BY created_at, id`).all();

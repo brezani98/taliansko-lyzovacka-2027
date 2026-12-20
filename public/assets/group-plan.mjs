@@ -1,5 +1,5 @@
 import { sectionEditor, trashButton } from './list-edit.mjs?v=20261219-section-edit';
-import { savedAdditions } from './shared-content.mjs?v=20261216-packing-lists';
+import { savedAdditions } from './shared-content.mjs?v=20261220-native-ui';
 
 const $ = (selector, root) => root.querySelector(selector);
 

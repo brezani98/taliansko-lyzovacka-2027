@@ -1414,3 +1414,89 @@ body[data-page="stay"] .intro-card .intro-symbol {
     :root, html[data-theme="dark"] { --glass-fill: var(--color-well); }
   }
 }
+
+/* System typography and translucent navigation */
+:root {
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --display-weight: 700;
+  --tracking-display: -.035em;
+  --glass-fill: rgb(255 250 242 / 83%);
+  --glass-edge: rgb(255 255 255 / 90%);
+  --glass-shadow: 0 12px 32px rgb(20 49 43 / 14%), inset 0 1px 0 rgb(255 255 255 / 75%);
+}
+body { font-family: var(--font-body); }
+h1, h2, h3, .brand, .clock-number, .packing-heading-title, .schedule h3,
+.weather-location-card strong, .stay-facts dd, .forecast-day strong {
+  font-family: var(--font-body);
+  font-variation-settings: normal;
+}
+h1, h2, .schedule h3, .packing-heading-title { font-weight: 700; letter-spacing: -.035em; }
+h3, .brand { letter-spacing: -.02em; }
+html[data-theme="dark"] {
+  --color-paper: #101721;
+  --color-paper-2: #1b2635;
+  --color-paper-3: #263547;
+  --color-well: #202d3d;
+  --color-ink: #f5f8ff;
+  --color-ink-2: #e0e9f5;
+  --color-muted: #b7c8dc;
+  --color-rule: #43566c;
+  --color-rule-2: #34475d;
+  --color-accent: #a4d5ff;
+  --color-accent-hi: #c6e4ff;
+  --color-accent-ink: #10243a;
+  --color-accent-soft: #294968;
+  --color-focus: #90cdff;
+  --color-shade: #294968;
+  --ice: #233b54;
+  --frost: #263547;
+  --mist: #31465b;
+  --color-mint: #23483f;
+  --color-coral: #51343e;
+  --hero-panel: #20394c;
+  --hero-ink: #f5f8ff;
+  --hero-action: #a4d5ff;
+  --glass-fill: rgb(29 42 58 / 88%);
+  --glass-edge: rgb(174 207 243 / 38%);
+  --glass-shadow: 0 12px 32px rgb(0 5 15 / 40%), inset 0 1px 0 rgb(220 238 255 / 18%);
+}
+.navigation, .nav-dropdown, .mobile-dock, .mobile-sheet {
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(155deg, rgb(255 255 255 / 12%), transparent 48%), var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  backdrop-filter: blur(28px) saturate(155%);
+}
+.nav-dropdown { border-radius: 22px; }
+.nav-dropdown :is(a, button):focus-visible { background: var(--color-accent-soft); }
+.private-gate { padding-top: clamp(24px, 6vw, 72px); }
+.private-card { max-width: 460px; margin-inline: auto; display: grid; justify-items: start; gap: 14px; }
+.private-card h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
+.private-icon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 14px; background: var(--color-accent-soft); color: var(--color-accent-hi); }
+html[data-theme="dark"] .panel, html[data-theme="dark"] .camera-card,
+html[data-theme="dark"] .piste-card, html[data-theme="dark"] .packing-section {
+  border-color: var(--color-rule);
+}
+html[data-theme="dark"] .expense-page {
+  --expense-mint: #23483f;
+  --expense-peach: #4a3441;
+  --expense-text: #f5f8ff;
+  --expense-detail: rgb(255 255 255 / 12%);
+  --expense-add: #a33765;
+}
+html[data-theme="dark"] .mobile-dock .dock-choice[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hi);
+}
+@media (max-width: 63rem) {
+  .mobile-nav .nav-dropdown { left: auto; right: 0; }
+  .mobile-nav summary { background: var(--color-accent); color: var(--color-accent-ink); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .navigation, .nav-dropdown, .mobile-dock, .mobile-sheet {
+    background: var(--color-well);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

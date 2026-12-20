@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-account-settings';
+const assetVersion = '20261220-native-ui';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
@@ -695,7 +695,17 @@ function template(key) {
       </details>
     </div>
   </div></header>
-  <main id="obsah">${content[key]()}</main>
+  <main id="obsah">${['packing', 'expenses', 'expenseNew'].includes(key) ? `
+    <section class="container private-gate" data-private-gate aria-live="polite">
+      <div class="panel private-card">
+        <span class="private-icon">${icon('profile')}</span>
+        <h1>Prihlásenie je potrebné</h1>
+        <p data-private-status>Overujem prihlásenie…</p>
+        <a class="button" data-private-login href="${hrefFor(key, 'account')}" hidden>Prihlásiť sa</a>
+        <button class="button button-secondary" data-private-retry type="button" hidden>Skúsiť znova</button>
+      </div>
+    </section>
+    <div data-private-content hidden>${content[key]()}</div>` : content[key]()}</main>
 </body>
 </html>`;
 }

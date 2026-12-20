@@ -1,5 +1,11 @@
 // Slovak source strings, Czech and English translations.
 const rows = `
+Prihlásenie je potrebné|Přihlášení je nutné|Sign-in required
+Na zobrazenie tejto stránky sa prihlás.|Pro zobrazení této stránky se přihlas.|Sign in to view this page.
+Overujem prihlásenie…|Ověřuji přihlášení…|Checking your session…
+Skúsiť znova|Zkusit znovu|Try again
+Staršiu snímku sa nepodarilo načítať. Skús znova.|Starší snímek se nepodařilo načíst. Zkus to znovu.|Could not load the older image. Try again.
+Začiatok archívu|Začátek archivu|Start of archive
 Úvod|Úvod|Home
 Nastavenia|Nastavení|Settings
 Profil a nastavenia|Profil a nastavení|Profile and settings

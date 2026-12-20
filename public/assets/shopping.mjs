@@ -44,12 +44,7 @@ export function shopping(root, { api, token, message }) {
   async function refresh(success = '') {
     const request = ++revision;
     try {
-      let data;
-      try { data = await api('/shopping'); }
-      catch (error) {
-        if (error.status !== 401) throw error;
-        data = await api('/shopping', { credential: '' });
-      }
+      const data = await api('/shopping');
       if (request !== revision) return;
       canEdit = data.canEdit;
       signIn.hidden = canEdit;

@@ -1,7 +1,7 @@
-import { initializeLanguage } from './language.mjs?v=20261219-account-settings';
+import { initializeLanguage } from './language.mjs?v=20261220-native-ui';
 
 initializeLanguage();
-const assetVersion = '20261219-account-settings';
+const assetVersion = '20261220-native-ui';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -89,6 +89,9 @@ async function api(path, { method = 'GET', body, credential = token, headers = {
   if (!response.ok || !data) {
     const error = new Error(data?.error ?? 'Úložisko je dočasne nedostupné.');
     error.status = response.status;
+    if (response.status === 401 && credential === token && /^\/(packing|expenses|gear|shopping)(?:\/|$)/.test(path)) {
+      document.dispatchEvent(new Event('private-session-expired'));
+    }
     throw error;
   }
   return data;
@@ -192,6 +195,16 @@ async function accountScreen(root) {
       form.reset();
       show(account);
       message(status, success);
+      if (path === '/accounts') {
+        const destination = new URLSearchParams(location.search).get('return');
+        if (destination) {
+          try {
+            const target = new URL(destination, location.origin);
+            const base = new URL('../', new URL(document.body.dataset.accountUrl, location.href));
+            if (target.origin === location.origin && target.pathname.startsWith(base.pathname)) location.assign(target.href);
+          } catch { /* Ignore an invalid return address. */ }
+        }
+      }
     }
     catch (error) { message(status, error.message, true); }
     finally { buttons.forEach((button) => { button.disabled = false; }); }
@@ -391,18 +404,62 @@ if ($('[data-estimate]')) estimate($('[data-estimate]'));
 if ($('body:is([data-page="stay"], [data-page="program"]) [data-destination]')) {
   import(`./map.mjs${new URL(import.meta.url).search}`).then(({ destinationLinks }) => destinationLinks());
 }
-if ($('[data-expense-page]')) import(`./expenses.mjs${new URL(import.meta.url).search}`).then(({ expensePage }) => {
-  expensePage($('[data-expense-page]'), { api, token, message });
-});
 if ($('[data-forecast]')) import(`./weather.mjs?v=${assetVersion}`).then(({ weatherForecast }) => weatherForecast($('[data-forecast]')));
-if ($('[data-packing]')) import(`./group-plan.mjs?v=${assetVersion}`).then(({ packing, gear }) => {
-  const options = { api, token, hasBackend: Boolean(apiBase), message, onSessionExpired: () => saveToken('') };
-  packing($('[data-packing]'), options);
-  gear($('[data-gear]'), options);
-});
-if ($('[data-shopping]')) import(`./shopping.mjs?v=${assetVersion}`).then(({ shopping }) => {
-  shopping($('[data-shopping]'), { api, token, message });
-});
+function startPrivatePage() {
+  if ($('[data-expense-page]')) import(`./expenses.mjs?v=${assetVersion}`).then(({ expensePage }) => {
+    expensePage($('[data-expense-page]'), { api, token, message });
+  });
+  if ($('[data-packing]')) import(`./group-plan.mjs?v=${assetVersion}`).then(({ packing, gear }) => {
+    const options = { api, token, hasBackend: Boolean(apiBase), message, onSessionExpired: () => saveToken('') };
+    packing($('[data-packing]'), options);
+    gear($('[data-gear]'), options);
+  });
+  if ($('[data-shopping]')) import(`./shopping.mjs?v=${assetVersion}`).then(({ shopping }) => {
+    shopping($('[data-shopping]'), { api, token, message });
+  });
+  if (['expenses', 'expenseNew'].includes(document.body.dataset.page)) {
+    import(`./mobile-dock.mjs?v=${assetVersion}`).then(({ mobileDock }) => mobileDock());
+  }
+}
+
+async function privatePage(gate) {
+  const content = $('[data-private-content]');
+  const status = $('[data-private-status]', gate);
+  const login = $('[data-private-login]', gate);
+  const retry = $('[data-private-retry]', gate);
+  const url = new URL(login.href);
+  url.searchParams.set('return', location.pathname + location.search + location.hash);
+  login.href = url.href;
+  let started = false;
+  function lock() {
+    content.hidden = true;
+    gate.hidden = false;
+    status.textContent = 'Na zobrazenie tejto stránky sa prihlás.';
+    login.hidden = false;
+    retry.hidden = true;
+  }
+  document.addEventListener('private-session-expired', () => { saveToken(''); lock(); });
+  window.addEventListener('storage', (event) => {
+    if (event.key === tokenKey && !event.newValue) { token = ''; lock(); }
+  });
+  async function verify() {
+    login.hidden = retry.hidden = true;
+    status.textContent = 'Overujem prihlásenie…';
+    if (!token) { lock(); return; }
+    try {
+      await api('/me');
+      gate.hidden = true;
+      content.hidden = false;
+      if (!started) { started = true; startPrivatePage(); }
+    } catch (error) {
+      if (error.status === 401) { saveToken(''); lock(); }
+      else { status.textContent = error.message; retry.hidden = false; login.hidden = false; }
+    }
+  }
+  retry.addEventListener('click', verify);
+  await verify();
+}
+if ($('[data-private-gate]')) privatePage($('[data-private-gate]'));
 if ($('[data-group-map]')) {
   const root = $('[data-group-map]');
   import(`./map.mjs?v=${assetVersion}`).then(({ mapPage, groupMap }) => {
@@ -412,6 +469,6 @@ if ($('[data-group-map]')) {
     else window.addEventListener('load', initMap, { once: true });
   });
 }
-if (['weather', 'map', 'skipasses', 'expenses', 'expenseNew'].includes(document.body.dataset.page)) {
+if (['weather', 'map', 'skipasses'].includes(document.body.dataset.page)) {
   import('./mobile-dock.mjs?v=' + assetVersion).then(({ mobileDock }) => mobileDock());
 }

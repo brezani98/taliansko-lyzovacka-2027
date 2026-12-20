@@ -1,4 +1,4 @@
-import { cameraTimeline } from './cameras.mjs?v=20261218-layout1';
+import { cameraTimeline } from './cameras.mjs?v=20261220-native-ui';
 
 const locale = document.documentElement.lang === 'cs' ? 'cs-CZ' : document.documentElement.lang === 'en' ? 'en-GB' : 'sk-SK';
 const measurement = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
