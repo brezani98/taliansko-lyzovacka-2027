@@ -554,6 +554,14 @@ async function handle(request, env) {
     if (request.method === 'PUT' && idPattern.test(expenseId ?? '')) {
       return send(request, await saveExpense(request, db, await identify(request, db), expenseId));
     }
+    if (request.method === 'DELETE' && idPattern.test(expenseId ?? '')) {
+      await identify(request, db);
+      const { revision } = await body(request);
+      if (!Number.isInteger(revision) || revision < 0) throw new RequestError(400, 'Neplatná verzia položky.');
+      const result = await db.prepare('DELETE FROM expenses WHERE id = ? AND revision = ?').bind(expenseId, revision).run();
+      if (!result.meta.changes) throw new RequestError(409, 'Položka sa medzitým zmenila alebo bola odstránená.');
+      return send(request, { id: expenseId, deleted: true });
+    }
     throw new RequestError(404, 'Táto služba neexistuje.');
   } catch (error) {
     if (error instanceof RequestError) return send(request, { error: error.message }, error.status);

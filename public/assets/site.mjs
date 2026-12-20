@@ -250,7 +250,7 @@ appearanceControls();
 if ($('[data-skipass-picker]')) {
   const picker = $('[data-skipass-picker]');
   const panels = [...picker.querySelectorAll('[data-skipass-type-panel]')];
-  const selection = { type: 'daily', hours: {}, kind: 'individual', period: 'hours', days: '2', category: 'adult' };
+  const selection = { type: 'daily', view: 'table', hours: {}, kind: 'individual', period: 'hours', days: '2', category: 'adult' };
   for (const panel of panels) {
     selection.hours[panel.dataset.skipassTypePanel] = $('[data-skipass-hours]', panel).dataset.skipassHours;
   }
@@ -269,6 +269,8 @@ if ($('[data-skipass-picker]')) {
       }
     }
     const standard = picker.querySelector('[data-skipass-type-panel="daily"]');
+    standard.querySelector('[data-skipass-category-select]').value = selection.category;
+    standard.querySelector('[data-skipass-days-select]').value = selection.days;
     for (const group of standard.querySelectorAll('[data-standard-duration]')) {
       group.hidden = group.dataset.standardDuration !== selection.period;
     }
@@ -289,11 +291,24 @@ if ($('[data-skipass-picker]')) {
     for (const button of picker.querySelectorAll('[data-skipass-type]')) {
       button.setAttribute('aria-pressed', String(button.dataset.skipassType === selection.type));
     }
+    for (const view of picker.querySelectorAll('[data-skipass-view]')) {
+      view.hidden = view.dataset.skipassView !== selection.view;
+    }
+    for (const button of picker.querySelectorAll('[data-skipass-view-button]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.skipassViewButton === selection.view));
+    }
   }
+  picker.addEventListener('change', (event) => {
+    if (event.target.matches('[data-skipass-category-select]')) selection.category = event.target.value;
+    else if (event.target.matches('[data-skipass-days-select]')) selection.days = event.target.value;
+    else return;
+    renderSkipasses();
+  });
   picker.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.hasAttribute('data-skipass-type')) selection.type = button.dataset.skipassType;
+    if (button.hasAttribute('data-skipass-view-button')) selection.view = button.dataset.skipassViewButton;
+    else if (button.hasAttribute('data-skipass-type')) selection.type = button.dataset.skipassType;
     else if (button.hasAttribute('data-skipass-hours')) {
       const type = button.closest('[data-skipass-type-panel]').dataset.skipassTypePanel;
       selection.hours[type] = button.dataset.skipassHours;
@@ -307,6 +322,7 @@ if ($('[data-skipass-picker]')) {
   });
   renderSkipasses();
   for (const controls of picker.querySelectorAll('[data-skipass-controls]')) controls.hidden = false;
+  picker.querySelector('[data-skipass-view-controls]').hidden = false;
 }
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('[data-account]')) accountScreen($('[data-account]'));

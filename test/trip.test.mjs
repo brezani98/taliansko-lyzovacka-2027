@@ -173,4 +173,10 @@ test('konto, súkromné balenie a mapa, hlasovanie a spoločné veci', { timeout
   const symmetric = await endpoint('/expenses', { token: first.token });
   assert.equal(symmetric.expenses.find(({ id }) => id === repayment.id).kind, 'transfer');
   assert.deepEqual(calculateSettlement(symmetric.expenses).transfers, []);
+  await endpoint(expensePath, { method: 'DELETE', data: { revision: 2 }, status: 401 });
+  await endpoint(expensePath, { method: 'DELETE', token: second.token, data: { revision: 1 }, status: 409 });
+  await endpoint(expensePath, { method: 'DELETE', token: second.token, data: { revision: 2 } });
+  const remaining = await endpoint('/expenses', { token: first.token });
+  assert.ok(!remaining.expenses.some(({ id }) => id === expense.id));
+  assert.deepEqual(calculateSettlement(remaining.expenses).transfers.length > 0, true);
 });

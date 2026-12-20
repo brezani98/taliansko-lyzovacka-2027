@@ -4,6 +4,7 @@ const euros = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR
 const price = (cents) => euros.format(cents / 100);
 const make = (tag, text, css = '') => Object.assign(document.createElement(tag), { textContent: text, className: css });
 const symbols = {
+  trash: '<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',
   pencil: '<path d="m4 20 4-1 12-12-3-3L5 16l-1 4Zm11-14 3 3"/>',
   payer: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18m-14 5h4"/>',
   people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
@@ -146,6 +147,19 @@ export function expensePage(root, { api, token, message }) {
     } catch (error) { message(status, error.message, true); }
   }
 
+  async function deleteExpense(entry) {
+    if (busy || !window.confirm(`Naozaj chceš vymazať „${entry.kind === 'transfer' ? 'Prevod' : entry.label}“? Záznam sa odstráni pre všetkých.`)) return;
+    busy = true;
+    ++generation;
+    try {
+      await api('/expenses/' + entry.id, { method: 'DELETE', body: { revision: entry.revision } });
+      await refresh('Záznam bol vymazaný.');
+    } catch (error) {
+      await refresh();
+      message(status, error.message, true);
+    } finally { busy = false; }
+  }
+
   function render(expenses) {
     find('[data-expense-total]').textContent = price(expenses.reduce((total, entry) =>
       total + (entry.kind !== 'transfer' && entry.state === 'paid' ? entry.cents : 0), 0));
@@ -170,26 +184,29 @@ export function expensePage(root, { api, token, message }) {
       const side = make('div', '', 'expense-item-side');
       side.append(make('strong', price(entry.cents), 'expense-amount'));
       row.append(heading, side, people);
-      if (entry.hasReceipt || !transfer) {
-        const actions = make('div', '', 'expense-item-actions');
-        if (entry.hasReceipt) {
-          const receiptButton = action('', 'expense-icon-button', () => showReceipt(entry.id));
-          receiptButton.setAttribute('aria-label', 'Zobraziť účtenku');
-          receiptButton.title = 'Zobraziť účtenku';
-          receiptButton.append(symbol('receipt'));
-          actions.append(receiptButton);
-        }
-        if (!transfer) {
-          const edit = Object.assign(document.createElement('a'), {
-            className: 'expense-icon-button', href: './pridat/?edit=' + encodeURIComponent(entry.id),
-            title: 'Upraviť výdavok',
-          });
-          edit.setAttribute('aria-label', 'Upraviť výdavok: ' + entry.label);
-          edit.append(symbol('pencil'));
-          actions.append(edit);
-        }
-        side.append(actions);
+      const actions = make('div', '', 'expense-item-actions');
+      if (entry.hasReceipt) {
+        const receiptButton = action('', 'expense-icon-button', () => showReceipt(entry.id));
+        receiptButton.setAttribute('aria-label', 'Zobraziť účtenku');
+        receiptButton.title = 'Zobraziť účtenku';
+        receiptButton.append(symbol('receipt'));
+        actions.append(receiptButton);
       }
+      if (!transfer) {
+        const edit = Object.assign(document.createElement('a'), {
+          className: 'expense-icon-button', href: './pridat/?edit=' + encodeURIComponent(entry.id),
+          title: 'Upraviť výdavok',
+        });
+        edit.setAttribute('aria-label', 'Upraviť výdavok: ' + entry.label);
+        edit.append(symbol('pencil'));
+        actions.append(edit);
+      }
+      const remove = action('', 'expense-icon-button expense-delete-button', () => deleteExpense(entry));
+      remove.setAttribute('aria-label', 'Vymazať: ' + (transfer ? 'Prevod' : entry.label));
+      remove.title = 'Vymazať záznam';
+      remove.append(symbol('trash'));
+      actions.append(remove);
+      side.append(actions);
       return row;
     }));
   }
