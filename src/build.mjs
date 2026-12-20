@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261219-home-fit';
+const assetVersion = '20261219-mobile-glass';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
@@ -637,14 +637,14 @@ function template(key) {
 <html lang="sk">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Lyžovačka v Sella Nevea a Tarvisiu, 5. až 12. februára 2027. Cesta, ubytovanie, program a počasie.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'skipasses' ? skipassAssetVersion : key === 'packing' ? packingAssetVersion : ['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
-  <script type="module" src="${root}assets/site.mjs?v=${key === 'skipasses' ? skipassAssetVersion : key === 'packing' ? packingAssetVersion : ['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-navigation' : key === 'stay' ? stayAssetVersion : assetVersion}"></script>
+  <link rel="stylesheet" href="${root}assets/site.css?v=${assetVersion}">
+  <script type="module" src="${root}assets/site.mjs?v=${assetVersion}"></script>
   ${key === 'stay' ? `<script type="module" src="${root}assets/stay-photos.mjs?v=${stayAssetVersion}"></script>` : ''}
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">

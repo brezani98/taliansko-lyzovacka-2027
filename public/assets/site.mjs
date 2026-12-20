@@ -1,4 +1,4 @@
-const assetVersion = '20261219-permanent-delete';
+const assetVersion = '20261219-mobile-glass';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -348,4 +348,7 @@ if ($('[data-group-map]')) {
     if (window.L || document.readyState === 'complete') initMap();
     else window.addEventListener('load', initMap, { once: true });
   });
+}
+if (['weather', 'map', 'skipasses', 'expenses', 'expenseNew'].includes(document.body.dataset.page)) {
+  import('./mobile-dock.mjs?v=' + assetVersion).then(({ mobileDock }) => mobileDock());
 }
