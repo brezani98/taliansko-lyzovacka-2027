@@ -86,17 +86,18 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   const map = L.map(mapNode, { scrollWheelZoom: false, fadeAnimation: false, maxZoom: 18, minZoom: 7 });
   map.zoomControl.getContainer().querySelector('.leaflet-control-zoom-in').setAttribute('aria-label', 'Priblížiť mapu');
   map.zoomControl.getContainer().querySelector('.leaflet-control-zoom-out').setAttribute('aria-label', 'Vzdialiť mapu');
-  const mapyKey = $('meta[name="mapy-api-key"]').content;
+  const mapyApi = $('meta[name="trip-api"]').content;
   const osmCopyright = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: osmCopyright });
-  const mapyLayer = (style) => L.tileLayer(`https://api.mapy.com/v1/maptiles/${style}/256/{z}/{x}/{y}?apikey=${encodeURIComponent(mapyKey)}`, {
+  const mapyLayer = (style) => L.tileLayer(`${mapyApi}/api/map-tiles/${style}/256/{z}/{x}/{y}`, {
+      crossOrigin: true,
       attribution: '<a href="https://mapy.com/"><img alt="Mapy.com" src="https://api.mapy.com/img/api/logo.svg"></a> <a href="https://api.mapy.com/copyright">© Seznam.cz a.s. a další</a>',
     });
-  let baseMap = mapyKey ? mapyLayer('winter') : osm();
+  let baseMap = mapyApi ? mapyLayer('winter') : osm();
   const styleControls = $('[data-map-style-controls]', root);
   const mapyStatus = $('[data-mapy-status]', root);
   const mapyLink = $('[data-mapy-link]', root);
-  if (mapyKey) styleControls.hidden = false;
+  if (mapyApi) styleControls.hidden = false;
   function monitorTiles() {
     const layer = baseMap;
     let tilesLoaded = false;
@@ -104,14 +105,14 @@ export function groupMap(root, { api, token, hasBackend, message }) {
       if (layer !== baseMap) return;
       tilesLoaded = true;
       mapStatus.hidden = true;
-      if (layer !== osmLayer && mapyKey) {
+      if (layer !== osmLayer && mapyApi) {
         mapyStatus.hidden = true;
         map.attributionControl.getContainer().classList.add('mapy-attribution');
       } else map.attributionControl.getContainer().classList.remove('mapy-attribution');
     });
     layer.on('load', () => {
       if (layer !== baseMap || tilesLoaded) return;
-      if (mapyKey && layer !== osmLayer) {
+      if (mapyApi && layer !== osmLayer) {
         mapyStatus.hidden = false;
         layer.remove();
         osmLayer = baseMap = osm();
@@ -120,10 +121,10 @@ export function groupMap(root, { api, token, hasBackend, message }) {
     });
     layer.addTo(map);
   }
-  let osmLayer = mapyKey ? null : baseMap;
+  let osmLayer = mapyApi ? null : baseMap;
   for (const button of styleControls.querySelectorAll('[data-map-style]')) {
     button.addEventListener('click', () => {
-      if (!mapyKey) return;
+      if (!mapyApi) return;
       styleControls.querySelectorAll('[data-map-style]').forEach((item) =>
         item.setAttribute('aria-pressed', String(item === button)));
       baseMap.remove();

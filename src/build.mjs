@@ -14,8 +14,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 });
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
-const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261220-mapy-videos';
+const assetVersion = '20261220-mapy-worker';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
@@ -718,7 +717,7 @@ function template(key) {
   <meta name="description" content="Lyžovačka v Sella Nevea a Tarvisiu, 5. až 12. februára 2027. Cesta, ubytovanie, program a počasie.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="trip-api" content="${escape(apiBase)}">
-  ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
+  ${key === 'map' ? `<link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
   <link rel="stylesheet" href="${root}assets/site.css?v=${assetVersion}">
   <script type="module" src="${root}assets/site.mjs?v=${assetVersion}"></script>

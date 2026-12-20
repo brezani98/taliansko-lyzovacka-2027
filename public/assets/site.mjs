@@ -1,7 +1,7 @@
-import { initializeLanguage } from './language.mjs?v=20261220-mapy-videos';
+import { initializeLanguage } from './language.mjs?v=20261220-mapy-worker';
 
 initializeLanguage();
-const assetVersion = '20261220-mapy-videos';
+const assetVersion = '20261220-mapy-worker';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;

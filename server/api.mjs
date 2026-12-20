@@ -96,6 +96,32 @@ async function limitAuth(request, db, salt, scope, limit, checkOnly = false) {
   }
 }
 
+async function mapTile(request, env, pathname) {
+  const match = pathname.match(/^\/api\/map-tiles\/(winter|outdoor|basic)\/256\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})$/);
+  if (!match) throw new RequestError(404, 'Neplatná mapová dlaždica.');
+  const [, style, zText, xText, yText] = match;
+  const [z, x, y] = [zText, xText, yText].map(Number);
+  if (z > 20 || x >= 2 ** z || y >= 2 ** z) throw new RequestError(400, 'Neplatné súradnice mapy.');
+  if (!env.MAPY_API_KEY) throw new RequestError(503, 'Mapový podklad nie je pripojený.');
+  // Only the configured website can load tiles in a browser. Limit usage per network as well.
+  if (!requestOrigin(request) || requestOrigin(request) !== env.FRONTEND_ORIGIN) {
+    throw new RequestError(403, 'Nepovolený pôvod mapy.');
+  }
+  await limitAuth(request, env.DB, env.SIGNUP_SALT, 'map-tiles', 3000);
+  let upstream;
+  try {
+    upstream = await fetch(`https://api.mapy.com/v1/maptiles/${style}/256/${z}/${x}/${y}`, {
+      headers: { 'X-MAPY-API-KEY': env.MAPY_API_KEY, Referer: `${env.FRONTEND_ORIGIN}/` },
+    });
+  } catch { throw new RequestError(502, 'Mapový podklad je dočasne nedostupný.'); }
+  const type = upstream.headers.get('Content-Type') ?? '';
+  if (!upstream.ok || !type.startsWith('image/')) throw new RequestError(502, 'Mapový podklad je dočasne nedostupný.');
+  return new Response(upstream.body, { headers: {
+    'Content-Type': type, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff',
+    'Access-Control-Allow-Origin': requestOrigin(request), Vary: 'Origin',
+  } });
+}
+
 const username = (value) => requiredText(value, 2, 32, 'Meno musí mať 2 až 32 znakov.').normalize('NFKC').toLocaleLowerCase('sk');
 
 function readPassword(value, create) {
@@ -504,6 +530,7 @@ async function handle(request, env) {
   const db = env.DB;
 
   try {
+    if (request.method === 'GET' && pathname.startsWith('/api/map-tiles/')) return await mapTile(request, env, pathname);
     if (route === 'GET /api/health') {
       await db.prepare('SELECT id FROM accounts LIMIT 1').first();
       return send(request, { ready: true });
