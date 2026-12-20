@@ -253,7 +253,6 @@ if ($('[data-skipass-picker]')) {
   const selection = { type: 'daily', hours: {}, kind: 'individual', period: 'hours', days: '2', category: 'adult' };
   for (const panel of panels) {
     selection.hours[panel.dataset.skipassTypePanel] = $('[data-skipass-hours]', panel).dataset.skipassHours;
-    $('.skipass-type-title', panel).classList.add('visually-hidden');
   }
   function renderSkipasses() {
     for (const panel of panels) {
