@@ -1,5 +1,15 @@
 // Slovak source strings, Czech and English translations.
 const rows = `
+Zobrazenie mapy|Zobrazení mapy|Map view
+Body a skupina|Body a skupina|Places and group
+Zobraziť skupinu na mape|Zobrazit skupinu na mapě|Show group on map
+Zimná mapa okolia Sella Nevea a Tarvisia na Mapy.com|Zimní mapa okolí Sella Nevea a Tarvisia na Mapy.com|Mapy.com winter map around Sella Nevea and Tarvisio
+Zimná mapa Mapy.com|Zimní mapa Mapy.com|Mapy.com winter map
+Podklad Mapy.com|Podklad Mapy.com|Mapy.com map layer
+Podklad Mapy.com sa nepodarilo načítať.|Podklad Mapy.com se nepodařilo načíst.|Could not load the Mapy.com layer.
+Zimná|Zimní|Winter
+Turistická|Turistická|Outdoor
+Základná|Základní|Basic
 Profil|Profil|Profile
 Späť na profil|Zpět na profil|Back to profile
 Prihlásenie je potrebné|Přihlášení je nutné|Sign-in required
@@ -509,6 +519,9 @@ export function initializeLanguage() {
   function translate(value) {
     const trimmed = value.trim();
     let result = translations.get(trimmed)?.[lang];
+    if (!result && trimmed.startsWith('Prehrať video: ')) {
+      result = (lang === 'cs' ? 'Přehrát video: ' : 'Play video: ') + trimmed.slice('Prehrať video: '.length);
+    }
     if (!result && /^(pondelok|utorok|streda|štvrtok|piatok|sobota|nedeľa) \d+\. februára$/u.test(trimmed)) {
       const day = Number(trimmed.match(/\d+/)[0]);
       result = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', {

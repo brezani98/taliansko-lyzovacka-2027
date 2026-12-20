@@ -134,6 +134,7 @@ export function mobileDock() {
       if (!stations.hidden) group('Stanica', $$( '[data-weather-station]', root));
       group('Predpoveď', $$( '[data-weather-period]', root));
     } else if (page === 'map') {
+      group('Zobrazenie mapy', $$( '[data-map-mode]', root));
       group('Zobraziť na mape', $$( '[data-view]', root));
       const links = document.createElement('section');
       links.className = 'sheet-group';

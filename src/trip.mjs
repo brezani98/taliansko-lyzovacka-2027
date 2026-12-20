@@ -81,6 +81,10 @@ export const resorts = [
     feature: 'Pod masívom Canin', coordinates: [46.38742, 13.47317],
     photo: { file: 'sella-nevea.jpg', width: 960, height: 662, alt: 'Zasnežená dolina pri Sella Nevea s masívom Jôf di Montasio', author: 'Johann Jaritz', source: 'https://commons.wikimedia.org/wiki/File:Tarvisio_Sella_Nevea_mit_J%C3%B4f_di_Montasio_10032015_0529.jpg', license: '4.0' },
     description: 'Lanovka z Piazzale Slovenia k chate Rifugio Celso Gilberti. Návrat po Canin Turistica, cvičná zóna pri dolnej stanici.',
+    videos: [
+      { id: '5g_w4J5CnaY', title: 'Canin Turistica' },
+      { id: 'LZLK7tQGWmU', title: 'Gilberti' },
+    ],
     map: 'https://www.turismofvg.it/it/montagna365/sella-nevea/ski-map-sella-nevea',
     skiEmbed: 'https://winter.intermaps.com/sella_nevea?ctrlZoom=true&lang=en&show=slopes&zoomCalculationMode=fit',
     skiPdf: 'https://www.turismofvg.it/proxyvfs.axd/null/r381023',

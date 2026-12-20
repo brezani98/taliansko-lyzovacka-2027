@@ -15,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
 const mapyKey = process.env.MAPY_API_KEY?.trim() ?? '';
-const assetVersion = '20261220-original-fonts';
+const assetVersion = '20261220-mapy-videos';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
@@ -195,6 +195,17 @@ const stay = () => `<div class="container stay-summary">
 const program = () => `${intro('Program', 'calendar', '', trip.dates)}
   ${section('Plán po dňoch', text('p', 'Poradie lyžiarskych dní závisí od počasia a prevádzky lanoviek.', 'schedule-note') + rowDays(days), '', true)}`;
 
+const resortVideos = (r) => r.videos?.length ? `<div class="resort-videos">
+  ${r.videos.map(({ id, title }) => `<div class="resort-video" data-video="${id}">
+    <button class="video-preview" type="button" data-video-play aria-label="Prehrať video: ${escape(title)}">
+      <img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+      <span class="video-play" aria-hidden="true">▶</span>
+    </button>
+    <span class="video-title">${escape(title)}</span>
+    <a class="text-link" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">YouTube ${icon('external')}</a>
+  </div>`).join('')}
+</div>` : '';
+
 const pisteMaps = () => section('Mapy zjazdoviek', `<div data-piste-maps>
   <div class="segmented-control" role="group" aria-label="Mapa strediska" data-piste-switch hidden>${resorts.map((r, index) => `<button type="button" class="button button-secondary" data-piste-select="${r.id}" aria-controls="${r.id}-mapa" aria-pressed="${index === 0}">${r.name}</button>`).join('')}</div>
   ${resorts.map((r) => `<article class="piste-card" id="${r.id}-mapa" data-piste-map="${r.id}">
@@ -206,7 +217,7 @@ const pisteMaps = () => section('Mapy zjazdoviek', `<div data-piste-maps>
   </article>`).join('')}
 </div>`, 'zjazdovky');
 
-const resortDetails = () => `${section('Strediská', `<div class="columns">${resorts.map((r) => `<article class="panel resort-detail" id="${r.id}"><h3>${r.name}</h3>${text('p', r.feature, 'feature')}${text('p', r.description)}<div class="actions">${local(`#${r.id}-mapa`, 'Mapa zjazdoviek', 'button button-secondary')}</div></article>`).join('')}</div>${note(`Viacdňový skipas platí v oboch areáloch na po sebe idúce dni. ${external(sources.skipass, 'Cenník 2026/27')} a ${external(sources.calendar, 'zimný kalendár')}.`)}`, '')}
+const resortDetails = () => `${section('Strediská', `<div class="columns">${resorts.map((r) => `<article class="panel resort-detail" id="${r.id}"><h3>${r.name}</h3>${text('p', r.feature, 'feature')}${text('p', r.description)}<div class="actions">${local(`#${r.id}-mapa`, 'Mapa zjazdoviek', 'button button-secondary')}</div>${resortVideos(r)}</article>`).join('')}</div>${note(`Viacdňový skipas platí v oboch areáloch na po sebe idúce dni. ${external(sources.skipass, 'Cenník 2026/27')} a ${external(sources.calendar, 'zimný kalendár')}.`)}`, '')}
   ${section('Výlety', `<div class="columns">
     ${panel('Lago del Predil', text('p', 'Prechádzka pri jazere podľa stavu chodníkov.') + external(sources.lake, 'Informácie o jazere'))}
     ${panel('Baňa Raibl', text('p', 'Prehliadky bývalej bane v Cave del Predil.') + external(sources.mine, 'Otváracie hodiny'))}
@@ -444,17 +455,36 @@ const map = () => `${intro('Mapa a strediská', 'map', [
   <div class="container content-section map-layout" data-group-map data-places="${escape(JSON.stringify([...destinations, apresSki].map(({ id, name, place, coordinates }) => ({ id, name, place, coordinates }))))}">
     <section class="map-panel panel" id="mapa-okolia" aria-labelledby="map-title">
       <h2 id="map-title">Ubytovanie a strediská</h2>
+      <div class="segmented-control map-view-switch" role="group" aria-label="Zobrazenie mapy">
+        <button class="button button-secondary" type="button" data-map-mode="mapy" aria-pressed="true">Mapy.com</button>
+        <button class="button button-secondary" type="button" data-map-mode="points" aria-pressed="false">Body a skupina</button>
+      </div>
+      <div data-map-mode-panel="mapy">
+        <iframe class="mapy-embed" src="https://mapy.com/s/gucepamafo" title="Zimná mapa okolia Sella Nevea a Tarvisia na Mapy.com" loading="lazy" allowfullscreen></iframe>
+      </div>
+      <div data-map-mode-panel="points" hidden>
       <div class="map-controls" role="group" aria-label="Miesta na mape">${[
         ['all', 'Celá oblasť', 'map'], ['stay', 'Ubytovanie', 'house'], ...resorts.map(({ id, name }) => [id, name, 'mountain']),
         [apresSki.id, apresSki.name, 'pin'],
       ].map(([id, name, symbol]) => `<button class="button button-secondary"${id === apresSki.id ? ` id="${id}"` : ''} data-view="${id}" aria-pressed="${id === 'all'}" type="button">${icon(symbol)}${name}</button>`).join('')}</div>
+      <div class="map-style-controls" data-map-style-controls hidden role="group" aria-label="Podklad Mapy.com">
+        <button type="button" class="button button-secondary" data-map-style="winter" aria-pressed="true">Zimná</button>
+        <button type="button" class="button button-secondary" data-map-style="outdoor" aria-pressed="false">Turistická</button>
+        <button type="button" class="button button-secondary" data-map-style="basic" aria-pressed="false">Základná</button>
+      </div>
       <div class="map-canvas" data-map-canvas aria-label="Interaktívna mapa stredísk"></div>
+      <div class="actions map-external">
+        <a class="button button-secondary" data-mapy-link href="https://mapy.com/fnc/v1/showmap?mapset=winter&amp;center=13.50,46.446&amp;zoom=11" target="_blank" rel="noopener noreferrer">${icon('external')} Zimná mapa Mapy.com</a>
+        <p class="note" data-mapy-status hidden>Podklad Mapy.com sa nepodarilo načítať.</p>
+      </div>
       <ul class="map-legend" data-map-legend hidden><li class="legend-easy">Ľahká zjazdovka</li><li class="legend-mid">Stredná</li><li class="legend-hard">Ťažká</li><li class="legend-unknown">Bez klasifikácie</li><li class="legend-lift">Lanovka alebo vlek</li></ul>
       <p class="note" data-tile-status hidden>Podklad je nedostupný. ${local('#zjazdovky', 'Pozri si mapy zjazdoviek.', 'text-link')}</p>
+      </div>
       <noscript><p>Na interaktívnu mapu povoľ JavaScript.</p></noscript>
     </section>
     <aside class="map-sidebar">
     <section class="panel group-panel" id="skupina"><h2>Mapa skupiny</h2><p>Polohu vidia iba prihlásení s kódom skupiny, kým máš stránku zobrazenú.</p>
+      <button class="button button-secondary" type="button" data-show-group-map>Zobraziť skupinu na mape</button>
       <p class="note" data-map-message role="status"></p>
       <p data-map-sign-in hidden>${local('../konto/', 'Prihlásiť sa', 'button button-secondary')}</p>
       <form data-map-join hidden><label>Kód skupiny<input name="code" type="password" maxlength="128" required></label><button class="button" type="submit">Otvoriť mapu skupiny</button></form>

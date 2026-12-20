@@ -59,6 +59,22 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   const people = $('[data-positions]', root);
   const places = JSON.parse(root.dataset.places);
   const views = [...root.querySelectorAll('[data-view]')];
+  const modes = [...root.querySelectorAll('[data-map-mode]')];
+  const panels = [...root.querySelectorAll('[data-map-mode-panel]')];
+  let mode = 'mapy';
+  let pointsShown = () => {};
+  function setMode(value) {
+    if (mode === value) return;
+    mode = value;
+    modes.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.mapMode === mode)));
+    panels.forEach((panel) => { panel.hidden = panel.dataset.mapModePanel !== mode; });
+    if (mode === 'points') pointsShown();
+  }
+  modes.forEach((button) => button.addEventListener('click', () => setMode(button.dataset.mapMode)));
+  $('[data-show-group-map]', root).addEventListener('click', () => {
+    setMode('points');
+    $('#mapa-okolia', root).scrollIntoView({ block: 'start' });
+  });
   const L = window.L;
   if (!L) {
     mapStatus.hidden = false;
@@ -73,15 +89,47 @@ export function groupMap(root, { api, token, hasBackend, message }) {
   const mapyKey = $('meta[name="mapy-api-key"]').content;
   const osmCopyright = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: osmCopyright });
-  let baseMap = mapyKey
-    ? L.tileLayer(`https://api.mapy.com/v1/maptiles/basic/256/{z}/{x}/{y}?apikey=${encodeURIComponent(mapyKey)}`, {
+  const mapyLayer = (style) => L.tileLayer(`https://api.mapy.com/v1/maptiles/${style}/256/{z}/{x}/{y}?apikey=${encodeURIComponent(mapyKey)}`, {
       attribution: '<a href="https://mapy.com/"><img alt="Mapy.com" src="https://api.mapy.com/img/api/logo.svg"></a> <a href="https://api.mapy.com/copyright">© Seznam.cz a.s. a další</a>',
-    }) : osm();
-  let tilesLoaded = false;
+    });
+  let baseMap = mapyKey ? mapyLayer('winter') : osm();
+  const styleControls = $('[data-map-style-controls]', root);
+  const mapyStatus = $('[data-mapy-status]', root);
+  const mapyLink = $('[data-mapy-link]', root);
+  if (mapyKey) styleControls.hidden = false;
   function monitorTiles() {
-    baseMap.on('tileload', () => { tilesLoaded = true; mapStatus.hidden = true; });
-    baseMap.on('load', () => { if (!tilesLoaded) mapStatus.hidden = false; });
-    baseMap.addTo(map);
+    const layer = baseMap;
+    let tilesLoaded = false;
+    layer.on('tileload', () => {
+      if (layer !== baseMap) return;
+      tilesLoaded = true;
+      mapStatus.hidden = true;
+      if (layer !== osmLayer && mapyKey) {
+        mapyStatus.hidden = true;
+        map.attributionControl.getContainer().classList.add('mapy-attribution');
+      } else map.attributionControl.getContainer().classList.remove('mapy-attribution');
+    });
+    layer.on('load', () => {
+      if (layer !== baseMap || tilesLoaded) return;
+      if (mapyKey && layer !== osmLayer) {
+        mapyStatus.hidden = false;
+        layer.remove();
+        osmLayer = baseMap = osm();
+        monitorTiles();
+      } else mapStatus.hidden = false;
+    });
+    layer.addTo(map);
+  }
+  let osmLayer = mapyKey ? null : baseMap;
+  for (const button of styleControls.querySelectorAll('[data-map-style]')) {
+    button.addEventListener('click', () => {
+      if (!mapyKey) return;
+      styleControls.querySelectorAll('[data-map-style]').forEach((item) =>
+        item.setAttribute('aria-pressed', String(item === button)));
+      baseMap.remove();
+      baseMap = mapyLayer(button.dataset.mapStyle);
+      monitorTiles();
+    });
   }
   function showPistes() {
     fetch(new URL('./strediska.geojson', import.meta.url)).then((response) => {
@@ -100,22 +148,12 @@ export function groupMap(root, { api, token, hasBackend, message }) {
       $('[data-map-legend]', root).hidden = false;
     }).catch(() => { /* Official winter maps remain available through the links. */ });
   }
-  if (mapyKey) {
-    baseMap.once('load', () => {
-      if (tilesLoaded) {
-        map.attributionControl.getContainer().classList.add('mapy-attribution');
-        return;
-      }
-      baseMap.remove();
-      baseMap = osm();
-      monitorTiles();
-      showPistes();
-    });
-  } else showPistes();
   monitorTiles();
+  showPistes();
 
   const bounds = L.latLngBounds(places.map(({ coordinates }) => coordinates));
   const showArea = () => map.fitBounds(bounds, { padding: [32, 38] });
+  pointsShown = () => { map.invalidateSize(); showArea(); };
   const markers = new Map(places.map(({ id, name, coordinates, place }) => {
     const kind = id === 'stay' || id === 'apreski' ? ` ${id}-pin` : '';
     const popup = nameLabel(name);
@@ -130,10 +168,17 @@ export function groupMap(root, { api, token, hasBackend, message }) {
     }).bindPopup(popup, { offset: [0, -24] }).addTo(map);
     return [id, marker];
   }));
-  showArea();
+  if (mode === 'points') showArea();
+  else map.setView([46.446, 13.50], 11);
   function showPlace(id) {
+    setMode('points');
     views.forEach((view) => view.setAttribute('aria-pressed', String(view.dataset.view === id)));
     const marker = markers.get(id);
+    const point = places.find((place) => place.id === id);
+    const [lat, lon] = point?.coordinates ?? [46.446, 13.50];
+    mapyLink.href = 'https://mapy.com/fnc/v1/showmap?' + new URLSearchParams({
+      mapset: 'winter', center: `${lon},${lat}`, zoom: point ? '14' : '11', marker: String(Boolean(point)),
+    });
     if (!marker) {
       map.closePopup();
       showArea();
@@ -266,6 +311,7 @@ export function groupMap(root, { api, token, hasBackend, message }) {
     controls.hidden = false;
     message(status, 'Mapa skupiny je otvorená.');
     render(data);
+    setMode('points');
     if (!document.hidden) readTimer = setTimeout(refresh, 12000);
   }
 

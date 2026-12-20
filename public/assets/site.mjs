@@ -1,7 +1,7 @@
-import { initializeLanguage } from './language.mjs?v=20261220-profile-actions';
+import { initializeLanguage } from './language.mjs?v=20261220-mapy-videos';
 
 initializeLanguage();
-const assetVersion = '20261220-profile-actions';
+const assetVersion = '20261220-mapy-videos';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -432,6 +432,22 @@ if ($('[data-skipass-picker]')) {
   renderSkipasses();
   for (const controls of picker.querySelectorAll('[data-skipass-controls]')) controls.hidden = false;
   picker.querySelector('[data-skipass-view-controls]').hidden = false;
+}
+for (const preview of document.querySelectorAll('[data-video-play]')) {
+  preview.addEventListener('click', () => {
+    const card = preview.closest('[data-video]');
+    const id = card.dataset.video;
+    if (!/^[\w-]{11}$/.test(id)) return;
+    const player = document.createElement('iframe');
+    player.className = 'video-player';
+    player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;
+    player.title = card.querySelector('.video-title').textContent;
+    player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    player.referrerPolicy = 'strict-origin-when-cross-origin';
+    player.allowFullscreen = true;
+    preview.replaceWith(player);
+    player.focus();
+  });
 }
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
