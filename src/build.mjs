@@ -19,7 +19,7 @@ const assetVersion = '20261219-stay-equipment';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
-const skipassAssetVersion = '20261219-skipass-price-table';
+const skipassAssetVersion = '20261219-skipass-view-layout';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -493,22 +493,46 @@ function cardPriceTable() {
 }
 const skipasses = () => `${intro('Skipasy', 'ticket', '', 'Ceny skipasov na sezónu 2026/27.')}
   <div class="container content-section skipass-picker" data-skipass-picker>
-    ${skipassSwitch({ name: 'type', label: 'Typ skipasu' }, [['daily', 'Bežné vstupy'], ['card', 'Na kartu']])}
     <div class="skipass-view-switch" role="group" aria-label="Zobrazenie cien" data-skipass-view-controls hidden>
       <button type="button" data-skipass-view-button="table" aria-pressed="true">Cenník</button>
       <button type="button" data-skipass-view-button="selection" aria-pressed="false">Výber vstupu</button>
     </div>
+    <div class="skipass-view-content" data-skipass-view="table">
+      <section class="panel skipass-type-panel skipass-entry">
+        <h2>Bežné vstupy</h2>
+        ${standardPriceTable()}
+        <p class="skipass-note">Ceny pre nerezidentov FVG, hlavná sezóna 19. 12. 2026 – 14. 3. 2027.</p>
+        <div class="actions">
+          ${external(sources.dayPass, 'Cenník denných vstupov')}
+          ${external(sources.skipass, 'Cenník viacdňových vstupov')}
+        </div>
+      </section>
+      <section class="panel skipass-type-panel skipass-entry">
+        <h2>Prenosné vstupy na kartu</h2>
+        ${cardPriceTable()}
+        <p class="skipass-note">Cena zahŕňa jednorazový poplatok ${skipassFee.format(hourlyPasses.cardFee)} za čipovú kartu.</p>
+        <div class="actions">
+          ${external(sources.skipassShop, 'Otvoriť e-shop ' + icon('external'), 'button')}
+          ${external(sources.sciSempre, 'Oficiálny cenník a podmienky')}
+        </div>
+      </section>
+    </div>
+    <div class="skipass-view-content" data-skipass-view="selection" hidden>
+    <div class="skipass-control-group">
+      <p>Prenosnosť vstupu</p>
+      ${skipassSwitch({ name: 'type', label: 'Prenosnosť vstupu' }, [['card', 'Prenosné'], ['daily', 'Neprenosné']])}
+    </div>
     <section class="panel skipass-type-panel skipass-entry" data-skipass-type-panel="daily">
       <h2>Vstupy</h2>
-      <div data-skipass-view="table">${standardPriceTable()}</div>
-      <div class="skipass-selection" data-skipass-view="selection" hidden>
-      ${skipassSwitch({ name: 'period', label: 'Platnosť vstupu' }, [['hours', 'Hodinový'], ['day', 'Celodenný'], ['multi', 'Viacdňový']])}
-      <label class="skipass-select" data-skipass-controls hidden>
-        <span>Veková kategória</span>
-        <select data-skipass-category-select>
-          ${standardCategories.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
-        </select>
-      </label>
+      <div class="skipass-selection">
+      <div class="skipass-control-group">
+        <p>Platnosť vstupu</p>
+        ${skipassSwitch({ name: 'period', label: 'Platnosť vstupu' }, [['hours', 'Hodinový'], ['day', 'Celodenný'], ['multi', 'Viacdňový']])}
+      </div>
+      <div class="skipass-control-group">
+        <p>Veková kategória</p>
+        ${skipassSwitch({ name: 'category', label: 'Veková kategória' }, standardCategories.map(([id, label]) => [id, label]))}
+      </div>
       <div data-standard-duration="hours">${hourSwitch(standardPasses.hourly.map(({ duration }) => duration))}</div>
       <div data-standard-duration="multi">
         <label class="skipass-select" data-skipass-controls hidden>
@@ -529,9 +553,8 @@ const skipasses = () => `${intro('Skipasy', 'ticket', '', 'Ceny skipasov na sez�
       </div>
     </section>
     <section class="panel skipass-type-panel skipass-entry" data-skipass-type-panel="card">
-      <h2>Vstupy na kartu</h2>
-      <div data-skipass-view="table">${cardPriceTable()}</div>
-      <div class="skipass-selection" data-skipass-view="selection" hidden>
+      <h2>Prenosné vstupy</h2>
+      <div class="skipass-selection">
       ${hourSwitch([...new Set(hourlyPasses.seasonal.map(({ hours }) => hours))])}
       ${skipassSwitch({ name: 'kind', label: 'Typ karty' }, [['individual', 'Individuálny'], ['family', 'Rodinný']])}
       ${hourlyPasses.seasonal.map((pass) => `<div data-skipass-option data-hours="${pass.hours}" data-kind="${pass.family ? 'family' : 'individual'}">${skipassCard(pass, hourlyPasses.cardFee)}</div>`).join('')}
@@ -542,6 +565,7 @@ const skipasses = () => `${intro('Skipasy', 'ticket', '', 'Ceny skipasov na sez�
         ${external(sources.sciSempre, 'Oficiálny cenník a podmienky')}
       </div>
     </section>
+    </div>
     <noscript><p class="note">Bez JavaScriptu sa zobrazujú všetky možnosti.</p></noscript>
   </div>`;
 

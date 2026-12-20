@@ -1108,7 +1108,8 @@ body[data-page="stay"] .intro-card .intro-symbol {
 .skipass-entry { gap: 12px; }
 .skipass-view-switch {
   display: flex;
-  justify-self: start;
+  justify-self: stretch;
+  max-width: 720px;
   gap: 4px;
   padding: 3px;
   border: 1px solid var(--color-rule);
@@ -1116,7 +1117,8 @@ body[data-page="stay"] .intro-card .intro-symbol {
   background: var(--color-paper-2);
 }
 .skipass-view-switch button {
-  min-height: 36px;
+  flex: 1;
+  min-height: 42px;
   padding: 5px 12px;
   border: 0;
   border-radius: 9px;
@@ -1127,6 +1129,30 @@ body[data-page="stay"] .intro-card .intro-symbol {
 }
 .skipass-view-switch button[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-hi); }
 .skipass-selection { display: grid; justify-items: start; gap: 12px; }
+.skipass-view-content { display: grid; gap: 16px; max-width: 720px; }
+.skipass-control-group { display: grid; gap: 6px; width: 100%; }
+.skipass-control-group > p { color: var(--color-muted); font-size: .9rem; font-weight: 600; }
+.skipass-selection { justify-items: stretch; }
+.skipass-picker .skipass-switch {
+  width: 100%;
+  gap: 0;
+  padding: 3px;
+  border-radius: 14px;
+}
+.skipass-picker .skipass-switch .button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 5px;
+  border: 0;
+  border-radius: 0;
+  white-space: normal;
+}
+.skipass-picker .skipass-switch .button:first-child { border-radius: 10px 0 0 10px; }
+.skipass-picker .skipass-switch .button:last-child { border-radius: 0 10px 10px 0; }
+.skipass-picker .skipass-switch .button + .button { box-shadow: inset 1px 0 var(--color-rule); }
+.skipass-picker .skipass-switch .button[aria-pressed="true"] { box-shadow: none; }
+.skipass-selection .skipass-card { width: 100%; }
 .skipass-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--color-rule); border-radius: 14px; }
 .skipass-price-table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .skipass-price-table th, .skipass-price-table td { padding: 10px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--color-rule-2); }

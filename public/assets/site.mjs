@@ -269,7 +269,6 @@ if ($('[data-skipass-picker]')) {
       }
     }
     const standard = picker.querySelector('[data-skipass-type-panel="daily"]');
-    standard.querySelector('[data-skipass-category-select]').value = selection.category;
     standard.querySelector('[data-skipass-days-select]').value = selection.days;
     for (const group of standard.querySelectorAll('[data-standard-duration]')) {
       group.hidden = group.dataset.standardDuration !== selection.period;
@@ -299,8 +298,7 @@ if ($('[data-skipass-picker]')) {
     }
   }
   picker.addEventListener('change', (event) => {
-    if (event.target.matches('[data-skipass-category-select]')) selection.category = event.target.value;
-    else if (event.target.matches('[data-skipass-days-select]')) selection.days = event.target.value;
+    if (event.target.matches('[data-skipass-days-select]')) selection.days = event.target.value;
     else return;
     renderSkipasses();
   });
