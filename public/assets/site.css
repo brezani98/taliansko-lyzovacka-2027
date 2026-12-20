@@ -1016,6 +1016,14 @@ body[data-page="stay"] .intro-card .intro-symbol {
   body[data-page="stay"] .stay-summary .intro-copy h1 { font-size: clamp(1.65rem, 2.45vw, 2.15rem); }
 }
 
+.skipass-picker { display: grid; gap: 16px; }
+.skipass-picker [hidden] { display: none !important; }
+.skipass-switch { width: fit-content; max-width: 100%; }
+.skipass-switch .button[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.skipass-type-panel { display: grid; gap: 14px; max-width: 720px; }
+.skipass-type-panel .skipass-note { margin: 0; }
+.skipass-type-panel .skipass-card { gap: 10px; }
+.skipass-type-panel .actions { margin: 0; }
 .skipass-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); }
 .skipass-grid-season { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .panel.skipass-card {
@@ -1045,6 +1053,10 @@ body[data-page="stay"] .intro-card .intro-symbol {
 @media (max-width: 62rem) { .skipass-grid-season { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 42rem) { .skipass-grid:not(.skipass-grid-season) { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 30rem) { .skipass-grid-season { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 36rem) {
+  .skipass-switch { width: 100%; }
+  .skipass-switch .button { flex: 1 1 0; padding-inline: 8px; }
+}
 @media (min-width: 60.01rem) {
   body[data-page="skipasses"] .page-intro h1 { position: static; width: auto; height: auto; clip-path: none; }
   body[data-page="skipasses"] .page-intro .lead { margin: 8px 0 18px; }

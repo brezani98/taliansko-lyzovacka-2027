@@ -19,6 +19,7 @@ const assetVersion = '20261219-stay-equipment';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-compact';
 const packingAssetVersion = '20261219-permanent-delete';
+const skipassAssetVersion = '20261219-skipass-switches';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -434,15 +435,34 @@ function skipassCard({ hours, price, family }, cardFee = 0) {
       <p>${cardFee ? 'Celá sezóna vo všetkých strediskách FVG.' : 'Jeden deň v stredisku, ktoré skipas vydalo.'}</p>
       ${family ? '<p>Min. 3 členovia jednej domácnosti.</p>' : ''}
     </div>
-    ${cardFee ? external(sources.skipassShop, 'Otvoriť e-shop ' + icon('external'), 'button button-secondary') : ''}
   </article>`;
 }
 
+const skipassSwitch = (attribute, options) => `<div class="segmented-control skipass-switch" role="group" aria-label="${attribute.label}" data-skipass-controls hidden>
+  ${options.map(([value, label], index) => `<button type="button" class="button button-secondary" data-skipass-${attribute.name}="${value}" aria-pressed="${index === 0}">${label}</button>`).join('')}
+</div>`;
+const hourSwitch = (hours) => skipassSwitch({ name: 'hours', label: 'Počet hodín' }, hours.map((h) => [h, `${h} hod.`]));
 const skipasses = () => `${intro('Skipasy', 'ticket', '', 'Hodinové a časové skipasy pre dospelých v hlavnej sezóne 2026/27.')}
-  ${section('Sci@ore', `<div class="skipass-grid">${hourlyPasses.daily.map((pass) => skipassCard(pass)).join('')}</div>`)}
-  ${section('Sci@sempre', `<p class="skipass-note">Ceny zahŕňajú jednorazový poplatok <strong>${skipassFee.format(hourlyPasses.cardFee)}</strong> za čipovú kartu. Ak už kartu máte, odpočítajte ${skipassFee.format(hourlyPasses.cardFee)}.</p>
-    <div class="skipass-grid skipass-grid-season">${hourlyPasses.seasonal.map((pass) => skipassCard(pass, hourlyPasses.cardFee)).join('')}</div>
-    ${note(external(sources.sciSempre, 'Oficiálny cenník a podmienky Sci@sempre'))}`)}`;
+  <div class="container content-section skipass-picker" data-skipass-picker>
+    ${skipassSwitch({ name: 'type', label: 'Typ skipasu' }, [['daily', 'Bežné vstupy'], ['card', 'Na kartu']])}
+    <section class="skipass-type-panel" data-skipass-type-panel="daily">
+      <h2 class="skipass-type-title">Bežné vstupy</h2>
+      ${hourSwitch(hourlyPasses.daily.map(({ hours }) => hours))}
+      ${hourlyPasses.daily.map((pass) => `<div data-skipass-option data-hours="${pass.hours}">${skipassCard(pass)}</div>`).join('')}
+    </section>
+    <section class="skipass-type-panel" data-skipass-type-panel="card">
+      <h2 class="skipass-type-title">Na kartu</h2>
+      ${hourSwitch([...new Set(hourlyPasses.seasonal.map(({ hours }) => hours))])}
+      ${skipassSwitch({ name: 'kind', label: 'Typ karty' }, [['individual', 'Individuálny'], ['family', 'Rodinný']])}
+      ${hourlyPasses.seasonal.map((pass) => `<div data-skipass-option data-hours="${pass.hours}" data-kind="${pass.family ? 'family' : 'individual'}">${skipassCard(pass, hourlyPasses.cardFee)}</div>`).join('')}
+      <p class="skipass-note">Cena zahŕňa jednorazový poplatok <strong>${skipassFee.format(hourlyPasses.cardFee)}</strong> za čipovú kartu. Ak už kartu máte, odpočítajte ${skipassFee.format(hourlyPasses.cardFee)}.</p>
+      <div class="actions">
+        ${external(sources.skipassShop, 'Otvoriť e-shop ' + icon('external'), 'button')}
+        ${external(sources.sciSempre, 'Oficiálny cenník a podmienky')}
+      </div>
+    </section>
+    <noscript><p class="note">Bez JavaScriptu sa zobrazujú všetky možnosti.</p></noscript>
+  </div>`;
 
 const expenses = () => `${intro('Vyúčtovanie', 'receipt')}
   <div class="container expense-page" data-expense-page data-expense-mode="overview">
@@ -518,8 +538,8 @@ function template(key) {
   <meta name="trip-api" content="${escape(apiBase)}">
   ${key === 'map' ? `<meta name="mapy-api-key" content="${escape(mapyKey)}"><link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
-  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'packing' ? packingAssetVersion : ['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
-  <script type="module" src="${root}assets/site.mjs?v=${key === 'packing' ? packingAssetVersion : ['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-navigation' : key === 'stay' ? stayAssetVersion : assetVersion}"></script>
+  <link rel="stylesheet" href="${root}assets/site.css?v=${key === 'skipasses' ? skipassAssetVersion : key === 'packing' ? packingAssetVersion : ['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-cards' : key === 'stay' ? stayAssetVersion : assetVersion}">
+  <script type="module" src="${root}assets/site.mjs?v=${key === 'skipasses' ? skipassAssetVersion : key === 'packing' ? packingAssetVersion : ['expenses', 'expenseNew'].includes(key) ? expenseAssetVersion : key === 'program' ? '20261219-program-navigation' : key === 'stay' ? stayAssetVersion : assetVersion}"></script>
   ${key === 'stay' ? `<script type="module" src="${root}assets/stay-photos.mjs?v=${stayAssetVersion}"></script>` : ''}
 </head>
 <body data-page="${key}" data-account-url="${hrefFor(key, 'account')}">

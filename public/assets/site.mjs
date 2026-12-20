@@ -247,6 +247,44 @@ function estimate(root) {
 }
 
 appearanceControls();
+if ($('[data-skipass-picker]')) {
+  const picker = $('[data-skipass-picker]');
+  const panels = [...picker.querySelectorAll('[data-skipass-type-panel]')];
+  const selection = { type: 'daily', hours: {}, kind: 'individual' };
+  for (const panel of panels) {
+    selection.hours[panel.dataset.skipassTypePanel] = $('[data-skipass-hours]', panel).dataset.skipassHours;
+    $('.skipass-type-title', panel).classList.add('visually-hidden');
+  }
+  function renderSkipasses() {
+    for (const panel of panels) {
+      const type = panel.dataset.skipassTypePanel;
+      panel.hidden = type !== selection.type;
+      for (const option of panel.querySelectorAll('[data-skipass-option]')) {
+        option.hidden = option.dataset.hours !== selection.hours[type] || Boolean(option.dataset.kind && option.dataset.kind !== selection.kind);
+      }
+      for (const button of panel.querySelectorAll('[data-skipass-hours]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.skipassHours === selection.hours[type]));
+      }
+      for (const button of panel.querySelectorAll('[data-skipass-kind]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.skipassKind === selection.kind));
+      }
+    }
+    for (const button of picker.querySelectorAll('[data-skipass-type]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.skipassType === selection.type));
+    }
+  }
+  picker.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-skipass-type')) selection.type = button.dataset.skipassType;
+    else if (button.hasAttribute('data-skipass-hours')) selection.hours[selection.type] = button.dataset.skipassHours;
+    else if (button.hasAttribute('data-skipass-kind')) selection.kind = button.dataset.skipassKind;
+    else return;
+    renderSkipasses();
+  });
+  renderSkipasses();
+  for (const controls of picker.querySelectorAll('[data-skipass-controls]')) controls.hidden = false;
+}
 if ($('[data-departure]')) countdown($('[data-departure]'));
 if ($('[data-account]')) accountScreen($('[data-account]'));
 if ($('[data-estimate]')) estimate($('[data-estimate]'));
