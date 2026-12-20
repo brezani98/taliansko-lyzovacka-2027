@@ -1,6 +1,6 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { apresSki, days, hourlyPasses, mealSchedule, packing, resorts, sharedGear, sources, trip } from './trip.mjs';
+import { apresSki, days, hourlyPasses, mealSchedule, packing, resorts, sharedGear, sources, standardPasses, trip } from './trip.mjs';
 import { icon } from './icons.mjs';
 import { shoppingCategories } from './shopping.mjs';
 
@@ -19,7 +19,7 @@ const assetVersion = '20261219-stay-equipment';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-compact';
 const packingAssetVersion = '20261219-permanent-delete';
-const skipassAssetVersion = '20261219-skipass-switches';
+const skipassAssetVersion = '20261219-skipass-days';
 const cameraFrameCount = 6;
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -442,13 +442,44 @@ const skipassSwitch = (attribute, options) => `<div class="segmented-control ski
   ${options.map(([value, label], index) => `<button type="button" class="button button-secondary" data-skipass-${attribute.name}="${value}" aria-pressed="${index === 0}">${label}</button>`).join('')}
 </div>`;
 const hourSwitch = (hours) => skipassSwitch({ name: 'hours', label: 'Počet hodín' }, hours.map((h) => [h, `${h} hod.`]));
-const skipasses = () => `${intro('Skipasy', 'ticket', '', 'Hodinové a časové skipasy pre dospelých v hlavnej sezóne 2026/27.')}
+const standardCategories = [
+  ['adult', 'Dospelý', '1963 – 2007'],
+  ['senior', 'Senior', '1952 – 1962'],
+  ['reduced', 'Junior / 75+', '2008 – 2019 alebo 1951 a skôr'],
+  ['baby', 'Dieťa', '2020 – 2024'],
+];
+function standardCard(period, { duration, prices }) {
+  const title = period === 'hours' ? `${duration} ${duration < 5 ? 'hodiny' : 'hodín'}` : period === 'day' ? 'Celodenný skipas' : `${duration} ${duration < 5 ? 'dni' : 'dní'}`;
+  const terms = period === 'hours' ? 'Platí v stredisku, kde bol vydaný, od prvého vstupu.'
+    : period === 'day' ? 'Platí jeden deň vo všetkých strediskách PromoTurismoFVG.'
+    : 'Platí v strediskách PromoTurismoFVG počas po sebe idúcich dní.';
+  return `<article class="panel skipass-card" data-standard-option="${period}" data-duration="${duration}">
+    <h3>${title}</h3>
+    ${standardCategories.map(([id, label, years], index) => `<div data-standard-category-panel="${id}">
+      <p class="skipass-card-fee">${label} · ročníky ${years}</p>
+      <p class="skipass-price">${skipassPrice.format(prices[index])}</p>
+      ${period === 'day' ? '' : `<p class="skipass-rate">${skipassPrice.format(prices[index] / duration)} / ${period === 'hours' ? 'hod.' : 'deň'}</p>`}
+    </div>`).join('')}
+    <p class="skipass-terms">${terms}</p>
+  </article>`;
+}
+const skipasses = () => `${intro('Skipasy', 'ticket', '', 'Ceny skipasov na sezónu 2026/27.')}
   <div class="container content-section skipass-picker" data-skipass-picker>
     ${skipassSwitch({ name: 'type', label: 'Typ skipasu' }, [['daily', 'Bežné vstupy'], ['card', 'Na kartu']])}
     <section class="skipass-type-panel" data-skipass-type-panel="daily">
       <h2 class="skipass-type-title">Bežné vstupy</h2>
-      ${hourSwitch(hourlyPasses.daily.map(({ hours }) => hours))}
-      ${hourlyPasses.daily.map((pass) => `<div data-skipass-option data-hours="${pass.hours}">${skipassCard(pass)}</div>`).join('')}
+      ${skipassSwitch({ name: 'period', label: 'Platnosť vstupu' }, [['hours', 'Hodinový'], ['day', 'Celodenný'], ['multi', 'Viacdňový']])}
+      ${skipassSwitch({ name: 'category', label: 'Veková kategória' }, standardCategories.map(([id, label]) => [id, label]))}
+      <div data-standard-duration="hours">${hourSwitch(standardPasses.hourly.map(({ duration }) => duration))}</div>
+      <div data-standard-duration="multi">${skipassSwitch({ name: 'days', label: 'Počet dní' }, standardPasses.multi.map(({ duration }) => [duration, `${duration} ${duration < 5 ? 'dni' : 'dní'}`]))}</div>
+      ${standardPasses.hourly.map((pass) => standardCard('hours', pass)).join('')}
+      ${standardPasses.daily.map((pass) => standardCard('day', pass)).join('')}
+      ${standardPasses.multi.map((pass) => standardCard('multi', pass)).join('')}
+      <p class="skipass-note">Ceny pre nerezidentov FVG, hlavná sezóna 19. 12. 2026 – 14. 3. 2027.</p>
+      <div class="actions">
+        ${external(sources.dayPass, 'Cenník denných vstupov')}
+        ${external(sources.skipass, 'Cenník viacdňových vstupov')}
+      </div>
     </section>
     <section class="skipass-type-panel" data-skipass-type-panel="card">
       <h2 class="skipass-type-title">Na kartu</h2>

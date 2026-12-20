@@ -45,6 +45,21 @@ export const skiRates = {
   baby: [0, 0, 0, 0, 0, 0, 0, 0],
 };
 
+// Non-resident daily rates and regional multiday rates, high season 2026/27.
+// Price order is adult, senior, junior/over 75, baby.
+export const standardPasses = {
+  hourly: [
+    { duration: 3, prices: [39, 34, 18, 0] },
+    { duration: 4, prices: [44, 38.5, 18, 0] },
+    { duration: 5, prices: [48.5, 42.5, 18, 0] },
+  ],
+  daily: [{ duration: 1, prices: [55, 48.5, 18, 0] }],
+  multi: Array.from({ length: 6 }, (_, index) => {
+    const days = index + 2;
+    return { duration: days, prices: [skiRates.adult[days], skiRates.senior[days], skiRates.reduced[days], skiRates.baby[days]] };
+  }),
+};
+
 export const hourlyPasses = {
   cardFee: 5,
   daily: [

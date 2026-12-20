@@ -250,7 +250,7 @@ appearanceControls();
 if ($('[data-skipass-picker]')) {
   const picker = $('[data-skipass-picker]');
   const panels = [...picker.querySelectorAll('[data-skipass-type-panel]')];
-  const selection = { type: 'daily', hours: {}, kind: 'individual' };
+  const selection = { type: 'daily', hours: {}, kind: 'individual', period: 'hours', days: '2', category: 'adult' };
   for (const panel of panels) {
     selection.hours[panel.dataset.skipassTypePanel] = $('[data-skipass-hours]', panel).dataset.skipassHours;
     $('.skipass-type-title', panel).classList.add('visually-hidden');
@@ -269,6 +269,24 @@ if ($('[data-skipass-picker]')) {
         button.setAttribute('aria-pressed', String(button.dataset.skipassKind === selection.kind));
       }
     }
+    const standard = picker.querySelector('[data-skipass-type-panel="daily"]');
+    for (const group of standard.querySelectorAll('[data-standard-duration]')) {
+      group.hidden = group.dataset.standardDuration !== selection.period;
+    }
+    for (const option of standard.querySelectorAll('[data-standard-option]')) {
+      const period = option.dataset.standardOption;
+      const duration = period === 'hours' ? selection.hours.daily : period === 'multi' ? selection.days : '1';
+      option.hidden = period !== selection.period || option.dataset.duration !== duration;
+      for (const price of option.querySelectorAll('[data-standard-category-panel]')) {
+        price.hidden = price.dataset.standardCategoryPanel !== selection.category;
+      }
+    }
+    for (const [attribute, value] of [['period', selection.period], ['days', selection.days], ['category', selection.category]]) {
+      for (const button of standard.querySelectorAll(`[data-skipass-${attribute}]`)) {
+        const key = 'skipass' + attribute[0].toUpperCase() + attribute.slice(1);
+        button.setAttribute('aria-pressed', String(button.dataset[key] === value));
+      }
+    }
     for (const button of picker.querySelectorAll('[data-skipass-type]')) {
       button.setAttribute('aria-pressed', String(button.dataset.skipassType === selection.type));
     }
@@ -277,7 +295,13 @@ if ($('[data-skipass-picker]')) {
     const button = event.target.closest('button');
     if (!button) return;
     if (button.hasAttribute('data-skipass-type')) selection.type = button.dataset.skipassType;
-    else if (button.hasAttribute('data-skipass-hours')) selection.hours[selection.type] = button.dataset.skipassHours;
+    else if (button.hasAttribute('data-skipass-hours')) {
+      const type = button.closest('[data-skipass-type-panel]').dataset.skipassTypePanel;
+      selection.hours[type] = button.dataset.skipassHours;
+    }
+    else if (button.hasAttribute('data-skipass-period')) selection.period = button.dataset.skipassPeriod;
+    else if (button.hasAttribute('data-skipass-days')) selection.days = button.dataset.skipassDays;
+    else if (button.hasAttribute('data-skipass-category')) selection.category = button.dataset.skipassCategory;
     else if (button.hasAttribute('data-skipass-kind')) selection.kind = button.dataset.skipassKind;
     else return;
     renderSkipasses();
