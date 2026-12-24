@@ -1507,3 +1507,35 @@ html[data-theme="dark"] .mobile-dock .dock-choice[aria-pressed="true"] {
     backdrop-filter: none;
   }
 }
+/* Shared colors for headings, surfaces and primary actions. */
+:root {
+  --color-paper: #f5f7f6;
+  --color-paper-2: #edf2ef;
+  --color-paper-3: #e0e8e3;
+  --color-light: #ffffff;
+  --color-ink: #17352b;
+  --color-ink-2: #304b40;
+  --color-muted: #486156;
+  --color-rule: #cbd9d0;
+  --color-rule-2: #dce5df;
+  --color-accent: #186044;
+  --color-accent-hi: #104c35;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #dcece2;
+  --color-focus: #22734f;
+  --color-mint: #dcece2;
+  --color-coral: #e7eee9;
+  --hero-panel: #dcece2;
+  --hero-ink: #17352b;
+  --hero-action: #186044;
+}
+html[data-theme="dark"] {
+  --color-accent: #95d5ae;
+  --color-accent-hi: #b7e9c9;
+  --color-accent-ink: #142b20;
+  --color-accent-soft: #254637;
+  --color-mint: #254637;
+  --color-coral: #30463b;
+}
+.content-section { margin-bottom: clamp(32px, 5vw, 64px); }
+.settings-panel details summary { cursor: pointer; color: var(--color-accent-hi); }

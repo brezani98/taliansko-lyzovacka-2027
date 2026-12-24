@@ -3,6 +3,7 @@ import { basename, dirname, join } from 'node:path';
 import { apresSki, days, hourlyPasses, mealSchedule, packing, resorts, sharedGear, sources, standardPasses, trip } from './trip.mjs';
 import { icon } from './icons.mjs';
 import { shoppingCategories } from './shopping.mjs';
+import { buildPwa } from './pwa.mjs';
 
 const out = new URL('../dist/', import.meta.url);
 await rm(out, { recursive: true, force: true });
@@ -14,7 +15,7 @@ await cp(new URL('../public/', import.meta.url), out, {
 });
 const apiBase = process.env.TRIP_API_URL?.trim().replace(/\/+$/, '') || 'https://taliansko-lyzovacka-2027.taliansko-lyzovacka-2027.workers.dev';
 if (apiBase && new URL(apiBase).protocol !== 'https:') throw new Error('TRIP_API_URL musí používať HTTPS.');
-const assetVersion = '20261220-mapy-worker';
+const assetVersion = '20261224-install';
 const stayAssetVersion = '20261219-stay-thumbnails';
 const expenseAssetVersion = '20261219-expense-delete';
 const packingAssetVersion = '20261219-permanent-delete';
@@ -400,6 +401,14 @@ const account = () => `${intro('Konto', 'profile')}
 
 const settings = () => `${intro('Profil', 'profile')}
   <div class="container settings-layout" data-settings>
+    <section class="panel settings-panel" data-install-section>
+      <h2>Pridať na plochu</h2>
+      <button class="button" type="button" data-install-app hidden>Pridať aplikáciu</button>
+      <details><summary>Postup pre iPhone a Android</summary><ul class="prose-list">
+        <li>iPhone · Safari → Zdieľať → Pridať na plochu.</li>
+        <li>Android · Menu prehliadača → Inštalovať aplikáciu alebo Pridať na plochu.</li>
+      </ul></details>
+    </section>
     <section class="panel settings-panel"><h2>Vzhľad</h2>
       <button class="setting-row" type="button" data-theme-toggle aria-pressed="false">${icon('moon')} Tmavý režim<span class="setting-switch" aria-hidden="true"></span></button>
       <button class="setting-row" type="button" data-snow-toggle aria-pressed="true">${icon('snow')} Padajúci sneh<span class="setting-switch" aria-hidden="true"></span></button>
@@ -717,6 +726,12 @@ function template(key) {
   <meta name="description" content="Lyžovačka v Sella Nevea a Tarvisiu, 5. až 12. februára 2027. Cesta, ubytovanie, program a počasie.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="trip-api" content="${escape(apiBase)}">
+  <meta name="theme-color" content="#18374b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Taliansko 2027">
+  <link rel="manifest" href="${root}manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="${root}assets/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="${root}assets/app-icon-192.png">
   ${key === 'map' ? `<link rel="stylesheet" href="${root}assets/leaflet/leaflet.css"><script defer src="${root}assets/leaflet/leaflet.js"></script>` : ''}
   <title>${title}</title>
   <link rel="stylesheet" href="${root}assets/site.css?v=${assetVersion}">
@@ -767,3 +782,4 @@ for (const [oldPath, destination, title] of [['kamery', '../pocasie/', 'Počasie
 <p>${local(destination, title)}</p></html>`, 'utf8');
 }
 await writeFile(new URL('.nojekyll', out), '');
+await buildPwa(out);

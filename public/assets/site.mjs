@@ -1,7 +1,7 @@
 import { initializeLanguage } from './language.mjs?v=20261220-mapy-worker';
 
 initializeLanguage();
-const assetVersion = '20261220-mapy-worker';
+const assetVersion = '20261224-install';
 const $ = (selector, root = document) => root.querySelector(selector);
 const tokenKey = 'taliansko-2027-account';
 const savedApi = $('meta[name="trip-api"]').content;
@@ -357,7 +357,39 @@ function estimate(root) {
   }).catch(() => { $('[data-meal-budget-note]', root).textContent = 'Hlasovanie za jedlo sa načíta po pripojení spoločného úložiska.'; });
 }
 
+function installApp() {
+  const section = $('[data-install-section]');
+  const button = $('[data-install-app]');
+  const displayMode = window.matchMedia('(display-mode: standalone)');
+  const update = () => {
+    if (section) section.hidden = displayMode.matches || navigator.standalone === true;
+  };
+  update();
+  displayMode.addEventListener('change', update);
+  let prompt;
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    prompt = event;
+    if (button) button.hidden = false;
+  });
+  button?.addEventListener('click', async () => {
+    if (!prompt) return;
+    await prompt.prompt();
+    await prompt.userChoice;
+    prompt = null;
+    button.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => {
+    prompt = null;
+    if (section) section.hidden = true;
+  });
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {});
+  }
+}
+
 appearanceControls();
+installApp();
 if ($('[data-skipass-picker]')) {
   const picker = $('[data-skipass-picker]');
   const panels = [...picker.querySelectorAll('[data-skipass-type-panel]')];
