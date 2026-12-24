@@ -41,6 +41,7 @@ const types = {
   '.mjs': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webp': 'image/webp',
   '.png': 'image/png', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.geojson': 'application/geo+json',
+  '.webmanifest': 'application/manifest+json',
 };
 const host = '127.0.0.1';
 const port = Number(process.env.PORT ?? 4173);
